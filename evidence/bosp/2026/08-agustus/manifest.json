@@ -1,12 +1,9 @@
 {
     "release": {
         "name": "siasek-bos",
-        "version": "1.1",
-        "engine_version": "1.1",
-        "release_type": "evidence_generator"
-    },
-    "workspace_state": {
-        "status": "clean_at_release"
+        "version": "2.1",
+        "engine_version": "2.1-universal",
+        "domain_type": "SCHOOL_BOSP"
     },
     "period_type": "HISTORICAL_PERIOD_USING_VERIFIED_SNAPSHOT",
     "period": {
@@ -14,59 +11,26 @@
         "end": "2026-08-31",
         "evidence_cutoff": "2026-08-31"
     },
+    "project": {
+        "code": "SIASEK-BIAU",
+        "name": "Aplikasi Presensi SIASEK",
+        "customer": "SMP Negeri 1 Biau"
+    },
     "billing": {
         "snapshot_status": "FINAL_FROZEN_SNAPSHOT",
         "snapshot_date": "2026-08-31",
         "final_frozen": true,
-        "frozen_at": null,
-        "source_type": "FROZEN_LIVE_SNAPSHOT",
-        "source_role": "admin",
-        "source_page": "\/admin\/dashboard",
-        "active_student_count": 368,
-        "rate_per_student": 1000,
+        "source_type": "HISTORICAL_ADMIN_SPECIFIED",
+        "quantity": "368 Siswa",
+        "rate": 1000,
+        "include_hosting": false,
+        "hosting_rate": 0,
         "total": 368000,
         "snapshot_file": "evidence\/bosp\/2026\/08-agustus\/billing\/billing-snapshot.json"
     },
-    "git_period_start": "2026-08-01 00:00:00",
-    "git_period_end": "2026-08-31 23:59:59",
-    "future_evidence_detected": "NO",
-    "project_code": "SIASEK-BIAU",
-    "customer": "SMP Negeri 1 Biau",
-    "git_head": "a2d4390",
-    "invoice_number": "SIASEK-BIAU\/2026\/08\/001",
-    "invoice_status": "DRAFT",
-    "sequence": "001",
-    "screenshots": [
-        "bukti_01_billing_agustus_2026.png",
-        "bukti_02_admin_leave_agustus_2026.png",
-        "bukti_03_teacher_attendance_agustus_2026.png",
-        "bukti_04_kepsek_dashboard_agustus_2026.png",
-        "bukti_05_parent_onboarding_agustus_2026.png",
-        "bukti_06_satpam_scanner_agustus_2026.png",
-        "bukti_07_viewer_dashboard_agustus_2026.png"
-    ],
-    "artifact_directory": "docs\/BOSP\/live-evidence\/masked\/",
-    "features": {
-        "new": 0,
-        "updated": 2,
-        "active": 3,
-        "unverified": 0
-    },
-    "roles": [
-        "Viewer",
-        "Kepala Sekolah",
-        "Guru & Wali Kelas",
-        "Orang Tua",
-        "Satpam \/ Piket",
-        "Admin \/ TU"
-    ],
-    "pdf_files": [
-        "01_invoice\/INVOICE_SIASEK_BIAU_AGUSTUS_2026.pdf",
-        "02_rincian_pemanfaatan\/RINCIAN_PEMANFAATAN_SIASEK_BIAU_AGUSTUS_2026.pdf",
-        "03_pembaruan_fitur\/PEMBARUAN_FITUR_SIASEK_BIAU_AGUSTUS_2026.pdf",
-        "05_evidence_index\/EVIDENCE_INDEX_SIASEK_BIAU_AGUSTUS_2026.pdf",
-        "FINAL\/PAKET_BOSP_SIASEK_BIAU_AGUSTUS_2026.pdf"
-    ],
+    "invoice_number": "SIASEK-BIAU\/2026\/08\/005",
+    "invoice_status": "ISSUED",
+    "generation_mode": "INVOICE_ONLY",
     "qa_status": "PASS",
-    "generated_at": "2026-09-27 13:56:03"
+    "generated_at": "2026-12-02 12:39:11"
 }

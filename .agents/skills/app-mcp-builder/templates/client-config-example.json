@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/mcp-settings.json",
+  "mcpServers": {
+    "aplikasi-absensi-mcp": {
+      "command": "node",
+      "args": [
+        "d:/laragon/www/siasek/aplikasi-absensi/mcp-bridge/dist/index.js"
+      ],
+      "env": {
+        "APP_BASE_URL": "http://127.0.0.1:8000",
+        "APP_API_TOKEN": "PASTE_YOUR_LARAVEL_SANCTUM_TOKEN_HERE"
+      }
+    }
+  }
+}
