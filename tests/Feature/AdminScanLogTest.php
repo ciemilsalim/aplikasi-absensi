@@ -76,6 +76,8 @@ class AdminScanLogTest extends TestCase
             'student_name' => $student->name,
             'student_nis' => $student->nis,
             'scan_type' => 'masuk',
+            'device_name' => 'Chrome • Windows',
+            'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0',
             'scanned_at' => Carbon::parse('2026-10-12 06:45:00'),
         ]);
 
@@ -87,6 +89,8 @@ class AdminScanLogTest extends TestCase
             'student_name' => $student->name,
             'student_nis' => $student->nis,
             'scan_type' => 'pulang',
+            'device_name' => 'Chrome • Android (SM-A546E)',
+            'user_agent' => 'Mozilla/5.0 (Linux; Android 13; SM-A546E) Chrome/120.0.0.0',
             'scanned_at' => Carbon::parse('2026-10-12 14:15:00'),
         ]);
 
@@ -99,6 +103,7 @@ class AdminScanLogTest extends TestCase
             'student_nis' => '-',
             'scan_type' => 'gagal',
             'failure_reason' => 'Wajah tidak cocok dengan database',
+            'device_name' => 'Chrome • Windows',
             'scanned_at' => Carbon::parse('2026-10-12 07:10:00'),
         ]);
 
@@ -120,9 +125,16 @@ class AdminScanLogTest extends TestCase
             'dateTo',
             'todayStats',
             'scannerUsers',
+            'scannerDevices',
             'topScanners',
+            'deviceStats',
             'perPage',
         ]);
+
+        $deviceStats = $response->viewData('deviceStats');
+        $this->assertCount(2, $deviceStats);
+        $this->assertEquals('Chrome • Windows', $deviceStats->first()->device_name);
+        $this->assertEquals(2, $deviceStats->first()->total_scan);
 
         $todayStats = $response->viewData('todayStats');
         $this->assertEquals(3, $todayStats->total);
@@ -169,5 +181,90 @@ class AdminScanLogTest extends TestCase
         $response->assertOk();
         $logs = $response->viewData('logs');
         $this->assertCount(3, $logs);
+    }
+
+    public function test_admin_can_filter_and_search_scan_logs_by_device_name(): void
+    {
+        $context = $this->setupScanLogContext();
+
+        $filterResponse = $this->actingAs($context['admin'])
+            ->get(route('admin.scan-logs.index', [
+                'device_name' => 'Chrome • Android (SM-A546E)',
+            ]));
+
+        $filterResponse->assertOk();
+        $filteredLogs = $filterResponse->viewData('logs');
+        $this->assertCount(1, $filteredLogs);
+        $this->assertEquals('Chrome • Android (SM-A546E)', $filteredLogs->first()->device_name);
+
+        $searchResponse = $this->actingAs($context['admin'])
+            ->get(route('admin.scan-logs.index', [
+                'search' => 'SM-A546E',
+            ]));
+
+        $searchResponse->assertOk();
+        $this->assertCount(1, $searchResponse->viewData('logs'));
+    }
+
+    public function test_attendance_scan_records_detected_device_name_from_user_agent_and_payload(): void
+    {
+        $context = $this->setupScanLogContext();
+
+        \App\Models\Setting::updateOrCreate(['key' => 'school_latitude'], ['value' => '-8.583333']);
+        \App\Models\Setting::updateOrCreate(['key' => 'school_longitude'], ['value' => '116.116667']);
+        \App\Models\Setting::updateOrCreate(['key' => 'attendance_radius'], ['value' => '500']);
+        \App\Models\Setting::updateOrCreate(['key' => 'jam_masuk'], ['value' => '07:30']);
+
+        // 1. Scan gagal (siswa tidak ditemukan) otomatis mendeteksi perangkat dari User-Agent
+        $failResponse = $this->actingAs($context['operator'])
+            ->withHeaders([
+                'User-Agent' => 'Mozilla/5.0 (Linux; Android 13; SM-A546E Build/TP1A) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36',
+            ])
+            ->postJson(route('attendance.store'), [
+                'student_unique_id' => 'NON-EXISTENT-QR',
+                'latitude' => -8.583333,
+                'longitude' => 116.116667,
+            ]);
+
+        $failResponse->assertStatus(404);
+        $this->assertDatabaseHas('scan_logs', [
+            'scan_type' => 'gagal',
+            'device_name' => 'Chrome • Android (SM-A546E)',
+        ]);
+
+        // 2. Scan berhasil menggunakan device_name eksplisit dari client (mis. User-Agent Client Hints)
+        $successResponse = $this->actingAs($context['operator'])
+            ->postJson(route('attendance.store'), [
+                'student_unique_id' => $context['student']->unique_id,
+                'latitude' => -8.583333,
+                'longitude' => 116.116667,
+                'device_name' => 'Chrome • Android (Redmi Note 13)',
+            ]);
+
+        $successResponse->assertStatus(200);
+        $this->assertDatabaseHas('scan_logs', [
+            'student_id' => $context['student']->id,
+            'scan_type' => 'masuk',
+            'device_name' => 'Chrome • Android (Redmi Note 13)',
+        ]);
+    }
+
+    public function test_non_admin_cannot_access_scan_logs_and_overlong_device_name_is_rejected(): void
+    {
+        $context = $this->setupScanLogContext();
+        $teacher = User::factory()->create(['role' => 'teacher']);
+
+        $this->actingAs($teacher)
+            ->get(route('admin.scan-logs.index'))
+            ->assertForbidden();
+
+        $this->actingAs($context['operator'])
+            ->postJson(route('attendance.store'), [
+                'student_unique_id' => $context['student']->unique_id,
+                'latitude' => -8.583333,
+                'longitude' => 116.116667,
+                'device_name' => str_repeat('A', 151),
+            ])
+            ->assertStatus(422);
     }
 }

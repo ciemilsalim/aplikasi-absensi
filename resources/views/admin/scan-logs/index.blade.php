@@ -68,43 +68,87 @@
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-                {{-- ===== TOP SCANNER HARI INI ===== --}}
-                <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
-                    <div class="p-5 border-b border-slate-200 dark:border-slate-700">
-                        <h3 class="font-semibold text-gray-800 dark:text-white flex items-center gap-2">
-                            <svg class="w-5 h-5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 0 1 3 3h-15a3 3 0 0 1 3-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 0 1-.982-3.172M9.497 14.25a7.454 7.454 0 0 0 .981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 0 0 7.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 0 0 2.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 0 1 2.916.52 6.003 6.003 0 0 1-5.395 4.972m0 0a6.726 6.726 0 0 1-2.749 1.35m0 0a6.772 6.772 0 0 1-3.044 0" />
-                            </svg>
-                            Top Scanner Hari Ini
-                        </h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Pengguna dengan scan terbanyak</p>
-                    </div>
-                    <div class="divide-y divide-slate-100 dark:divide-slate-700">
-                        @forelse ($topScanners as $i => $scanner)
-                            <div class="flex items-center gap-3 p-4">
-                                <div class="w-7 h-7 flex-shrink-0 rounded-full flex items-center justify-center text-xs font-bold
-                                    {{ $i === 0 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' :
-                                       ($i === 1 ? 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300' :
-                                       ($i === 2 ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400')) }}">
-                                    {{ $i + 1 }}
-                                </div>
-                                <div class="flex-1 min-w-0">
-                                    <div class="font-medium text-sm text-gray-800 dark:text-white truncate">{{ $scanner->user_name }}</div>
-                                    <div class="text-xs text-slate-500 dark:text-slate-400">
-                                        @php
-                                            $roleLabels = ['admin' => 'Admin', 'operator' => 'Operator', 'satpam' => 'Satpam', 'teacher' => 'Guru', 'viewer' => 'Viewer'];
-                                        @endphp
-                                        {{ $roleLabels[$scanner->user_role] ?? ucfirst($scanner->user_role) }}
+                <div class="space-y-6">
+                    {{-- ===== TOP SCANNER HARI INI ===== --}}
+                    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                        <div class="p-5 border-b border-slate-200 dark:border-slate-700">
+                            <h3 class="font-semibold text-gray-800 dark:text-white flex items-center gap-2">
+                                <svg class="w-5 h-5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 0 1 3 3h-15a3 3 0 0 1 3-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 0 1-.982-3.172M9.497 14.25a7.454 7.454 0 0 0 .981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 0 0 7.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 0 0 2.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 0 1 2.916.52 6.003 6.003 0 0 1-5.395 4.972m0 0a6.726 6.726 0 0 1-2.749 1.35m0 0a6.772 6.772 0 0 1-3.044 0" />
+                                </svg>
+                                Top Scanner Hari Ini
+                            </h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Pengguna dengan scan terbanyak</p>
+                        </div>
+                        <div class="divide-y divide-slate-100 dark:divide-slate-700">
+                            @forelse ($topScanners as $i => $scanner)
+                                <div class="flex items-center gap-3 p-4">
+                                    <div class="w-7 h-7 flex-shrink-0 rounded-full flex items-center justify-center text-xs font-bold
+                                        {{ $i === 0 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300' :
+                                           ($i === 1 ? 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300' :
+                                           ($i === 2 ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400')) }}">
+                                        {{ $i + 1 }}
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="font-medium text-sm text-gray-800 dark:text-white truncate">{{ $scanner->user_name }}</div>
+                                        <div class="text-xs text-slate-500 dark:text-slate-400">
+                                            @php
+                                                $roleLabels = ['admin' => 'Admin', 'operator' => 'Operator', 'satpam' => 'Satpam', 'teacher' => 'Guru', 'viewer' => 'Viewer'];
+                                            @endphp
+                                            {{ $roleLabels[$scanner->user_role] ?? ucfirst($scanner->user_role) }}
+                                        </div>
+                                    </div>
+                                    <div class="flex-shrink-0 text-right">
+                                        <span class="text-sm font-bold text-sky-600 dark:text-sky-400">{{ $scanner->total_scan }}</span>
+                                        <div class="text-xs text-slate-400">scan</div>
                                     </div>
                                 </div>
-                                <div class="flex-shrink-0 text-right">
-                                    <span class="text-sm font-bold text-sky-600 dark:text-sky-400">{{ $scanner->total_scan }}</span>
-                                    <div class="text-xs text-slate-400">scan</div>
-                                </div>
+                            @empty
+                                <div class="p-6 text-center text-slate-500 dark:text-slate-400 text-sm">Belum ada aktivitas scan hari ini.</div>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    {{-- ===== PERANGKAT TERDETEKSI HARI INI ===== --}}
+                    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                        <div class="p-5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                            <div>
+                                <h3 class="font-semibold text-gray-800 dark:text-white flex items-center gap-2">
+                                    <svg class="w-5 h-5 text-sky-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+                                    </svg>
+                                    Perangkat Terdeteksi Hari Ini
+                                </h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Semua perangkat yang melakukan scan</p>
                             </div>
-                        @empty
-                            <div class="p-6 text-center text-slate-500 dark:text-slate-400 text-sm">Belum ada aktivitas scan hari ini.</div>
-                        @endforelse
+                            <span class="px-2 py-0.5 text-xs font-bold rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300">
+                                {{ $deviceStats->count() }}
+                            </span>
+                        </div>
+                        <div class="divide-y divide-slate-100 dark:divide-slate-700">
+                            @forelse ($deviceStats as $device)
+                                <a href="{{ route('admin.scan-logs.index', array_merge(request()->query(), ['device_name' => $device->device_name])) }}"
+                                   class="flex items-center gap-3 p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
+                                    <div class="w-8 h-8 flex-shrink-0 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25" />
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="font-medium text-sm text-gray-800 dark:text-white truncate">{{ $device->device_name }}</div>
+                                        <div class="text-xs text-slate-500 dark:text-slate-400">
+                                            {{ $device->unique_users }} akun &bull; Terakhir {{ \Carbon\Carbon::parse($device->last_scanned_at)->format('H:i') }}
+                                        </div>
+                                    </div>
+                                    <div class="flex-shrink-0 text-right">
+                                        <span class="text-sm font-bold text-sky-600 dark:text-sky-400">{{ $device->total_scan }}</span>
+                                        <div class="text-xs text-slate-400">scan</div>
+                                    </div>
+                                </a>
+                            @empty
+                                <div class="p-6 text-center text-slate-500 dark:text-slate-400 text-sm">Belum ada perangkat terdeteksi hari ini.</div>
+                            @endforelse
+                        </div>
                     </div>
                 </div>
 
@@ -129,7 +173,7 @@
                         </div>
 
                         <form method="GET" action="{{ route('admin.scan-logs.index') }}" id="filter-form">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
                                 {{-- Tanggal Dari --}}
                                 <div>
                                     <label for="date_from" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Dari Tanggal</label>
@@ -155,6 +199,19 @@
                                         @endforeach
                                     </select>
                                 </div>
+                                {{-- Filter Perangkat --}}
+                                <div>
+                                    <label for="device_name" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Perangkat</label>
+                                    <select id="device_name" name="device_name"
+                                        class="w-full border-gray-300 dark:border-slate-700 dark:bg-slate-900 dark:text-gray-300 rounded-md shadow-sm text-sm focus:ring-sky-500 focus:border-sky-500">
+                                        <option value="">Semua Perangkat</option>
+                                        @foreach ($scannerDevices as $sd)
+                                            <option value="{{ $sd }}" {{ request('device_name') === $sd ? 'selected' : '' }}>
+                                                {{ $sd }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
                                 {{-- Filter Tipe --}}
                                 <div>
                                     <label for="scan_type" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">Tipe Scan</label>
@@ -170,7 +227,7 @@
                             <div class="flex items-center gap-3 mt-3">
                                 {{-- Pencarian --}}
                                 <div class="relative flex-1">
-                                    <input type="text" name="search" placeholder="Cari nama akun, nama siswa, NIS..."
+                                    <input type="text" name="search" placeholder="Cari nama akun, perangkat, siswa, NIS..."
                                         value="{{ request('search') }}"
                                         class="w-full pl-10 border-gray-300 dark:border-slate-700 dark:bg-slate-900 dark:text-gray-300 rounded-md shadow-sm text-sm focus:ring-sky-500 focus:border-sky-500">
                                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -195,7 +252,7 @@
                                     </svg>
                                     Filter
                                 </button>
-                                @if(request()->hasAny(['date_from', 'date_to', 'user_id', 'scan_type', 'search']))
+                                @if(request()->hasAny(['date_from', 'date_to', 'user_id', 'device_name', 'scan_type', 'search']))
                                     <a href="{{ route('admin.scan-logs.index') }}"
                                         class="inline-flex items-center px-3 py-2 text-slate-500 dark:text-slate-400 text-sm font-medium rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
                                         Reset
@@ -213,6 +270,7 @@
                                     <th class="px-4 py-3 whitespace-nowrap">Waktu Scan</th>
                                     <th class="px-4 py-3">Akun Scanner</th>
                                     <th class="px-4 py-3 hidden sm:table-cell">Role</th>
+                                    <th class="px-4 py-3 hidden md:table-cell">Perangkat</th>
                                     <th class="px-4 py-3">Siswa</th>
                                     <th class="px-4 py-3">Hasil</th>
                                     <th class="px-4 py-3 hidden md:table-cell">Keterangan</th>
@@ -235,6 +293,11 @@
                                         <td class="px-4 py-3">
                                             <div class="font-medium text-gray-900 dark:text-white">{{ $log->user_name }}</div>
                                             <div class="text-xs text-slate-400 sm:hidden">{{ ucfirst($log->user_role) }}</div>
+                                            @if($log->device_name)
+                                                <div class="text-xs text-sky-600 dark:text-sky-400 md:hidden mt-0.5 truncate max-w-[160px]" title="{{ $log->user_agent ?? $log->device_name }}">
+                                                    {{ $log->device_name }}
+                                                </div>
+                                            @endif
                                         </td>
 
                                         {{-- Role --}}
@@ -252,6 +315,20 @@
                                             <span class="px-2 py-0.5 text-xs font-semibold rounded-full {{ $roleBadge }}">
                                                 {{ ucfirst($log->user_role) }}
                                             </span>
+                                        </td>
+
+                                        {{-- Perangkat --}}
+                                        <td class="px-4 py-3 hidden md:table-cell">
+                                            @if($log->device_name)
+                                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200 max-w-[190px] truncate" title="{{ $log->user_agent ?? $log->device_name }}">
+                                                    <svg class="w-3.5 h-3.5 flex-shrink-0 text-sky-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3" />
+                                                    </svg>
+                                                    <span class="truncate">{{ $log->device_name }}</span>
+                                                </span>
+                                            @else
+                                                <span class="text-slate-400 text-xs italic">—</span>
+                                            @endif
                                         </td>
 
                                         {{-- Siswa --}}
@@ -288,7 +365,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="px-4 py-10 text-center">
+                                        <td colspan="7" class="px-4 py-10 text-center">
                                             <div class="flex flex-col items-center gap-2 text-slate-400">
                                                 <svg class="w-10 h-10 opacity-40" fill="none" viewBox="0 0 24 24" stroke-width="1" stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.182 16.318A4.486 4.486 0 0 0 12.016 15a4.486 4.486 0 0 0-3.198 1.318M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Z" />

@@ -599,6 +599,33 @@
                 }, 3500);
             }
 
+            let detectedDeviceName = null;
+            async function resolveClientDeviceName() {
+                if (detectedDeviceName) return detectedDeviceName;
+                try {
+                    if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
+                        const hints = await navigator.userAgentData.getHighEntropyValues(['model', 'platform']);
+                        const brands = (navigator.userAgentData.brands || [])
+                            .map(b => b.brand)
+                            .find(b => !/not.?a.?brand|chromium/i.test(b)) || 'Chrome';
+                        const platform = hints.platform || navigator.userAgentData.platform || '';
+                        const model = hints.model ? hints.model.trim() : '';
+                        if (platform && model) {
+                            detectedDeviceName = `${brands} • ${platform} (${model})`.slice(0, 150);
+                            return detectedDeviceName;
+                        }
+                        if (platform) {
+                            detectedDeviceName = `${brands} • ${platform}`.slice(0, 150);
+                            return detectedDeviceName;
+                        }
+                    }
+                } catch (_) {
+                    // Fallback ke deteksi User-Agent di server
+                }
+                return null;
+            }
+            resolveClientDeviceName();
+
             let isSyncing = false;
             async function syncOfflineQueue(isManual = false) {
                 if (isSyncing || !navigator.onLine) {
@@ -623,13 +650,16 @@
 
                     // Kirim batch maksimal 100 record per request
                     const batch = items.slice(0, 100);
+                    const fallbackDeviceName = await resolveClientDeviceName();
                     const payload = {
+                        device_name: fallbackDeviceName,
                         scans: batch.map(item => ({
                             client_uuid: item.client_uuid,
                             student_unique_id: item.student_unique_id,
                             latitude: item.latitude,
                             longitude: item.longitude,
-                            scanned_at: item.scanned_at
+                            scanned_at: item.scanned_at,
+                            device_name: item.device_name || fallbackDeviceName
                         }))
                     };
 
@@ -686,7 +716,8 @@
                         latitude: currentCoords.latitude,
                         longitude: currentCoords.longitude,
                         scanned_at: nowIso,
-                        student_name: studentDisplayName
+                        student_name: studentDisplayName,
+                        device_name: detectedDeviceName
                     }).then(() => {
                         showModal({
                             status: 'clock_in_offline',
@@ -718,7 +749,8 @@
                         student_unique_id: studentId,
                         latitude: currentCoords.latitude,
                         longitude: currentCoords.longitude,
-                        scanned_at: nowIso
+                        scanned_at: nowIso,
+                        device_name: detectedDeviceName
                     })
                 })
                 .then(response => {
@@ -733,7 +765,8 @@
                             latitude: currentCoords.latitude,
                             longitude: currentCoords.longitude,
                             scanned_at: nowIso,
-                            student_name: studentDisplayName
+                            student_name: studentDisplayName,
+                            device_name: detectedDeviceName
                         }).then(() => {
                             showModal({
                                 status: 'clock_in_offline',
@@ -759,7 +792,8 @@
                         latitude: currentCoords.latitude,
                         longitude: currentCoords.longitude,
                         scanned_at: nowIso,
-                        student_name: studentDisplayName
+                        student_name: studentDisplayName,
+                        device_name: detectedDeviceName
                     }).then(() => {
                         showModal({
                             status: 'clock_in_offline',

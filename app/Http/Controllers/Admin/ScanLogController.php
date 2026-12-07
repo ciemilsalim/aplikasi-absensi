@@ -18,12 +18,13 @@ class ScanLogController extends Controller
     public function index(Request $request)
     {
         $validated = $request->validate([
-            'date_from'  => 'nullable|date',
-            'date_to'    => 'nullable|date',
-            'user_id'    => 'nullable|integer',
-            'scan_type'  => 'nullable|in:masuk,pulang,gagal',
-            'search'     => 'nullable|string|max:255',
-            'per_page'   => 'nullable|integer|in:15,25,50,100',
+            'date_from'   => 'nullable|date',
+            'date_to'     => 'nullable|date',
+            'user_id'     => 'nullable|integer',
+            'scan_type'   => 'nullable|in:masuk,pulang,gagal',
+            'device_name' => 'nullable|string|max:150',
+            'search'      => 'nullable|string|max:255',
+            'per_page'    => 'nullable|integer|in:15,25,50,100',
         ]);
 
         $data = $this->scanLogService->getScanLogsData($validated);

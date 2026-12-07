@@ -8,10 +8,14 @@ use App\Models\Student;
 use App\Models\Attendance;
 use App\Models\Setting;
 use App\Models\ScanLog;
+use App\Services\Attendance\DeviceDetectorService;
 use Carbon\Carbon;
 
 class AttendanceController extends Controller
 {
+    public function __construct(
+        protected DeviceDetectorService $deviceDetector
+    ) {}
     public function showScanner()
     {
         $students = Student::active()
@@ -37,6 +41,7 @@ class AttendanceController extends Controller
             'latitude' => 'required|numeric',
             'longitude' => 'required|numeric',
             'scanned_at' => 'nullable|date',
+            'device_name' => 'nullable|string|max:150',
         ]);
 
         $scanner = auth()->user();
@@ -45,6 +50,7 @@ class AttendanceController extends Controller
         $scannedAt = $request->filled('scanned_at')
             ? Carbon::parse($request->scanned_at)->setTimezone($appTimezone)
             : now($appTimezone);
+        $deviceInfo = $this->deviceDetector->detect($request, $request->input('device_name'));
 
         $result = $this->processSingleAttendance(
             $request->student_unique_id,
@@ -52,7 +58,8 @@ class AttendanceController extends Controller
             (float) $request->longitude,
             $scannedAt,
             $scanner,
-            $settings
+            $settings,
+            $deviceInfo
         );
 
         return response()->json($result['body'], $result['code']);
@@ -64,12 +71,14 @@ class AttendanceController extends Controller
     public function syncOffline(Request $request)
     {
         $validated = $request->validate([
+            'device_name' => 'nullable|string|max:150',
             'scans' => 'required|array|min:1|max:200',
             'scans.*.student_unique_id' => 'required|string',
             'scans.*.latitude' => 'required|numeric',
             'scans.*.longitude' => 'required|numeric',
             'scans.*.scanned_at' => 'nullable|date',
             'scans.*.client_uuid' => 'nullable|string',
+            'scans.*.device_name' => 'nullable|string|max:150',
         ]);
 
         $scanner = auth()->user();
@@ -86,6 +95,10 @@ class AttendanceController extends Controller
                 ? Carbon::parse($scanItem['scanned_at'])->setTimezone($appTimezone)
                 : now($appTimezone);
             $clientUuid = $scanItem['client_uuid'] ?? null;
+            $deviceInfo = $this->deviceDetector->detect(
+                $request,
+                $scanItem['device_name'] ?? ($validated['device_name'] ?? null)
+            );
 
             try {
                 $processResult = $this->processSingleAttendance(
@@ -94,7 +107,8 @@ class AttendanceController extends Controller
                     (float) $scanItem['longitude'],
                     $scannedAt,
                     $scanner,
-                    $settings
+                    $settings,
+                    $deviceInfo
                 );
 
                 $isSuccess = ($processResult['code'] === 200);
@@ -145,7 +159,8 @@ class AttendanceController extends Controller
         float $longitude,
         Carbon $scannedAt,
         $scanner = null,
-        $settings = null
+        $settings = null,
+        array $deviceInfo = []
     ): array {
         if (!$settings) {
             $settings = Setting::pluck('value', 'key');
@@ -153,6 +168,19 @@ class AttendanceController extends Controller
 
         $scannerName = $scanner ? $scanner->name : 'Sistem';
         $scannerRole = $scanner ? ($scanner->role ?? 'unknown') : 'unknown';
+        $deviceName = $deviceInfo['device_name'] ?? null;
+        $userAgent = $deviceInfo['user_agent'] ?? null;
+
+        $logScan = function (array $payload) use ($scanner, $scannerName, $scannerRole, $deviceName, $userAgent, $scannedAt) {
+            return ScanLog::create(array_merge([
+                'user_id' => $scanner?->id,
+                'user_name' => $scannerName,
+                'user_role' => $scannerRole,
+                'device_name' => $deviceName,
+                'user_agent' => $userAgent,
+                'scanned_at' => $scannedAt,
+            ], $payload));
+        };
 
         try {
             // Format gabungan: NIS-UNIQUE_ID
@@ -167,13 +195,9 @@ class AttendanceController extends Controller
             }
 
             if (!$student) {
-                ScanLog::create([
-                    'user_id'        => $scanner?->id,
-                    'user_name'      => $scannerName,
-                    'user_role'      => $scannerRole,
+                $logScan([
                     'scan_type'      => 'gagal',
                     'failure_reason' => 'Siswa tidak ditemukan (' . $qrData . ')',
-                    'scanned_at'     => $scannedAt,
                 ]);
 
                 return [
@@ -187,16 +211,12 @@ class AttendanceController extends Controller
 
             // Cek status keaktifan siswa
             if (in_array(strtolower(trim((string)($student->status ?? ''))), Student::$inactiveStatuses)) {
-                ScanLog::create([
-                    'user_id'        => $scanner?->id,
-                    'user_name'      => $scannerName,
-                    'user_role'      => $scannerRole,
+                $logScan([
                     'student_id'     => $student->id,
                     'student_name'   => $student->name,
                     'student_nis'    => $student->nis,
                     'scan_type'      => 'gagal',
                     'failure_reason' => 'Siswa tidak aktif',
-                    'scanned_at'     => $scannedAt,
                 ]);
                 return [
                     'code' => 403,
@@ -214,16 +234,12 @@ class AttendanceController extends Controller
             // == CEK HARI LIBUR & AKHIR PEKAN ==
             // 1. Cek Akhir Pekan (Sabtu & Minggu)
             if ($now->isWeekend()) {
-                ScanLog::create([
-                    'user_id'        => $scanner?->id,
-                    'user_name'      => $scannerName,
-                    'user_role'      => $scannerRole,
+                $logScan([
                     'student_id'     => $student->id,
                     'student_name'   => $student->name,
                     'student_nis'    => $student->nis,
                     'scan_type'      => 'gagal',
                     'failure_reason' => 'Hari akhir pekan',
-                    'scanned_at'     => $scannedAt,
                 ]);
                 return [
                     'code' => 403,
@@ -244,16 +260,12 @@ class AttendanceController extends Controller
                 })->first();
 
             if ($holiday) {
-                ScanLog::create([
-                    'user_id'        => $scanner?->id,
-                    'user_name'      => $scannerName,
-                    'user_role'      => $scannerRole,
+                $logScan([
                     'student_id'     => $student->id,
                     'student_name'   => $student->name,
                     'student_nis'    => $student->nis,
                     'scan_type'      => 'gagal',
                     'failure_reason' => 'Hari libur: ' . $holiday->title,
-                    'scanned_at'     => $scannedAt,
                 ]);
                 return [
                     'code' => 403,
@@ -272,16 +284,12 @@ class AttendanceController extends Controller
             $distance = $this->haversineDistance($latitude, $longitude, $schoolLat, $schoolLng);
 
             if ($distance > $radius) {
-                ScanLog::create([
-                    'user_id'        => $scanner?->id,
-                    'user_name'      => $scannerName,
-                    'user_role'      => $scannerRole,
+                $logScan([
                     'student_id'     => $student->id,
                     'student_name'   => $student->name,
                     'student_nis'    => $student->nis,
                     'scan_type'      => 'gagal',
                     'failure_reason' => 'Di luar radius (' . round($distance) . 'm)',
-                    'scanned_at'     => $scannedAt,
                 ]);
                 return [
                     'code' => 403,
@@ -299,16 +307,12 @@ class AttendanceController extends Controller
 
             // Cek jika siswa sudah tercatat izin atau sakit
             if ($attendance && in_array($attendance->status, ['izin', 'sakit', 'alpa'])) {
-                ScanLog::create([
-                    'user_id'        => $scanner?->id,
-                    'user_name'      => $scannerName,
-                    'user_role'      => $scannerRole,
+                $logScan([
                     'student_id'     => $student->id,
                     'student_name'   => $student->name,
                     'student_nis'    => $student->nis,
                     'scan_type'      => 'gagal',
                     'failure_reason' => 'Sudah tercatat ' . $attendance->status,
-                    'scanned_at'     => $scannedAt,
                 ]);
                 return [
                     'code' => 409,
@@ -323,16 +327,12 @@ class AttendanceController extends Controller
             // KASUS 1: Siswa sudah pernah scan hari ini (sudah absen masuk)
             if ($attendance) {
                 if (!is_null($attendance->checkout_time)) {
-                    ScanLog::create([
-                        'user_id'        => $scanner?->id,
-                        'user_name'      => $scannerName,
-                        'user_role'      => $scannerRole,
+                    $logScan([
                         'student_id'     => $student->id,
                         'student_name'   => $student->name,
                         'student_nis'    => $student->nis,
                         'scan_type'      => 'gagal',
                         'failure_reason' => 'Absensi hari ini sudah selesai',
-                        'scanned_at'     => $scannedAt,
                     ]);
                     return [
                         'code' => 409,
@@ -351,16 +351,12 @@ class AttendanceController extends Controller
                 $clockInTime = $attendance->attendance_time ? Carbon::parse($attendance->attendance_time)->setTimezone($now->getTimezone()) : null;
                 $minutesSinceClockIn = $clockInTime ? $clockInTime->diffInMinutes($now, false) : 999;
                 if ($minutesSinceClockIn >= 0 && $minutesSinceClockIn < 15) {
-                    ScanLog::create([
-                        'user_id'        => $scanner?->id,
-                        'user_name'      => $scannerName,
-                        'user_role'      => $scannerRole,
+                    $logScan([
                         'student_id'     => $student->id,
                         'student_name'   => $student->name,
                         'student_nis'    => $student->nis,
                         'scan_type'      => 'gagal',
                         'failure_reason' => 'Scan berulang (baru saja absen masuk ' . round($minutesSinceClockIn) . ' menit lalu)',
-                        'scanned_at'     => $scannedAt,
                     ]);
                     return [
                         'code' => 409,
@@ -373,16 +369,12 @@ class AttendanceController extends Controller
                 }
 
                 if ($now->lt($waktuPulang)) {
-                    ScanLog::create([
-                        'user_id'        => $scanner?->id,
-                        'user_name'      => $scannerName,
-                        'user_role'      => $scannerRole,
+                    $logScan([
                         'student_id'     => $student->id,
                         'student_name'   => $student->name,
                         'student_nis'    => $student->nis,
                         'scan_type'      => 'gagal',
                         'failure_reason' => 'Belum waktunya absen pulang (sebelum ' . $waktuPulang->format('H:i') . ')',
-                        'scanned_at'     => $scannedAt,
                     ]);
                     return [
                         'code' => 409,
@@ -397,15 +389,11 @@ class AttendanceController extends Controller
                 $attendance->update(['checkout_time' => $now]);
 
                 // Catat scan berhasil: pulang
-                ScanLog::create([
-                    'user_id'      => $scanner?->id,
-                    'user_name'    => $scannerName,
-                    'user_role'    => $scannerRole,
+                $logScan([
                     'student_id'   => $student->id,
                     'student_name' => $student->name,
                     'student_nis'  => $student->nis,
                     'scan_type'    => 'pulang',
-                    'scanned_at'   => $scannedAt,
                 ]);
 
                 // Notifikasi WhatsApp ke orang tua
@@ -436,15 +424,11 @@ class AttendanceController extends Controller
             ]);
 
             // Catat scan berhasil: masuk
-            ScanLog::create([
-                'user_id'      => $scanner?->id,
-                'user_name'    => $scannerName,
-                'user_role'    => $scannerRole,
+            $logScan([
                 'student_id'   => $student->id,
                 'student_name' => $student->name,
                 'student_nis'  => $student->nis,
                 'scan_type'    => 'masuk',
-                'scanned_at'   => $scannedAt,
             ]);
 
             // Notifikasi WhatsApp ke orang tua

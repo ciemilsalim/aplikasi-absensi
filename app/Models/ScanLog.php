@@ -18,6 +18,8 @@ class ScanLog extends Model
         'student_nis',
         'scan_type',
         'failure_reason',
+        'device_name',
+        'user_agent',
         'scanned_at',
     ];
 
