@@ -135,7 +135,11 @@
                                     <div class="flex-1 min-w-0">
                                         <div class="font-medium text-sm text-gray-800 dark:text-white truncate">{{ $device->device_name }}</div>
                                         <div class="text-xs text-slate-500 dark:text-slate-400">
-                                            {{ $device->unique_users }} akun &bull; Terakhir {{ \Carbon\Carbon::parse($device->last_scanned_at)->format('H:i') }}
+                                            {{ $device->unique_users }} akun
+                                            @if(($device->unique_ips ?? 0) > 0)
+                                                &bull; {{ $device->unique_ips }} IP
+                                            @endif
+                                            &bull; Terakhir {{ \Carbon\Carbon::parse($device->last_scanned_at)->format('H:i') }}
                                         </div>
                                     </div>
                                     <div class="flex-shrink-0 text-right">
@@ -225,7 +229,7 @@
                             <div class="flex items-center gap-3 mt-3">
                                 {{-- Pencarian --}}
                                 <div class="relative flex-1">
-                                    <input type="text" name="search" placeholder="Cari nama akun, perangkat, siswa, NIS..."
+                                    <input type="text" name="search" placeholder="Cari nama akun, perangkat, IP, siswa, NIS..."
                                         value="{{ request('search') }}"
                                         class="w-full pl-10 border-gray-300 dark:border-slate-700 dark:bg-slate-900 dark:text-gray-300 rounded-md shadow-sm text-sm focus:ring-sky-500 focus:border-sky-500">
                                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -250,7 +254,7 @@
                                     </svg>
                                     Filter
                                 </button>
-                                @if(request()->hasAny(['date_from', 'date_to', 'user_id', 'device_name', 'scan_type', 'search']))
+                                @if(request()->hasAny(['date_from', 'date_to', 'user_id', 'device_name', 'ip_address', 'scan_type', 'search']))
                                     <a href="{{ route('admin.scan-logs.index') }}"
                                         class="inline-flex items-center px-3 py-2 text-slate-500 dark:text-slate-400 text-sm font-medium rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
                                         Reset
@@ -291,10 +295,13 @@
                                         <td class="px-4 py-3">
                                             <div class="font-medium text-gray-900 dark:text-white">{{ $log->user_name }}</div>
                                             <div class="text-xs text-slate-400 sm:hidden">{{ ucfirst($log->user_role) }}</div>
-                                            @if($log->device_name)
-                                                <div class="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300 md:hidden mt-0.5 max-w-[170px]" title="{{ $log->user_agent ?? $log->device_name }}">
+                                            @if($log->device_name || $log->ip_address)
+                                                <div class="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300 md:hidden mt-0.5 max-w-[200px]" title="{{ $log->user_agent ?? $log->device_name }}">
                                                     <x-device-icon :device="$log->device_name" :user-agent="$log->user_agent" class="w-3.5 h-3.5 flex-shrink-0" />
-                                                    <span class="truncate">{{ $log->device_name }}</span>
+                                                    <span class="truncate">{{ $log->device_name ?? 'Perangkat' }}</span>
+                                                    @if($log->ip_address)
+                                                        <span class="font-mono text-[10px] text-slate-400">&bull; {{ $log->ip_address }}</span>
+                                                    @endif
                                                 </div>
                                             @endif
                                         </td>
@@ -316,13 +323,24 @@
                                             </span>
                                         </td>
 
-                                        {{-- Perangkat --}}
+                                        {{-- Perangkat & IP --}}
                                         <td class="px-4 py-3 hidden md:table-cell">
-                                            @if($log->device_name)
-                                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200 max-w-[190px] truncate" title="{{ $log->user_agent ?? $log->device_name }}">
-                                                    <x-device-icon :device="$log->device_name" :user-agent="$log->user_agent" class="w-3.5 h-3.5 flex-shrink-0" />
-                                                    <span class="truncate">{{ $log->device_name }}</span>
-                                                </span>
+                                            @if($log->device_name || $log->ip_address)
+                                                <div class="flex flex-col items-start gap-1">
+                                                    @if($log->device_name)
+                                                        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200 max-w-[190px] truncate" title="{{ $log->user_agent ?? $log->device_name }}">
+                                                            <x-device-icon :device="$log->device_name" :user-agent="$log->user_agent" class="w-3.5 h-3.5 flex-shrink-0" />
+                                                            <span class="truncate">{{ $log->device_name }}</span>
+                                                        </span>
+                                                    @endif
+                                                    @if($log->ip_address)
+                                                        <a href="{{ route('admin.scan-logs.index', array_merge(request()->query(), ['ip_address' => $log->ip_address])) }}"
+                                                           class="font-mono text-[11px] text-slate-500 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 transition-colors"
+                                                           title="Filter log berdasarkan IP {{ $log->ip_address }}">
+                                                            IP: {{ $log->ip_address }}
+                                                        </a>
+                                                    @endif
+                                                </div>
                                             @else
                                                 <span class="text-slate-400 text-xs italic">—</span>
                                             @endif

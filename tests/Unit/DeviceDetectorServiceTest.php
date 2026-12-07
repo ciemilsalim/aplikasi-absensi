@@ -20,12 +20,14 @@ class DeviceDetectorServiceTest extends TestCase
     {
         $request = Request::create('/scanner/store', 'POST', [], [], [], [
             'HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'REMOTE_ADDR' => '192.168.10.25',
         ]);
 
         $result = $this->detector->detect($request);
 
         $this->assertSame('Chrome • Windows', $result['device_name']);
         $this->assertNotNull($result['user_agent']);
+        $this->assertSame('192.168.10.25', $result['ip_address']);
     }
 
     public function test_detects_android_model_from_user_agent(): void

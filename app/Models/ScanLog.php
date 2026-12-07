@@ -20,6 +20,7 @@ class ScanLog extends Model
         'failure_reason',
         'device_name',
         'user_agent',
+        'ip_address',
         'scanned_at',
     ];
 

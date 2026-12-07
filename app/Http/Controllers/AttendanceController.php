@@ -170,14 +170,16 @@ class AttendanceController extends Controller
         $scannerRole = $scanner ? ($scanner->role ?? 'unknown') : 'unknown';
         $deviceName = $deviceInfo['device_name'] ?? null;
         $userAgent = $deviceInfo['user_agent'] ?? null;
+        $ipAddress = $deviceInfo['ip_address'] ?? null;
 
-        $logScan = function (array $payload) use ($scanner, $scannerName, $scannerRole, $deviceName, $userAgent, $scannedAt) {
+        $logScan = function (array $payload) use ($scanner, $scannerName, $scannerRole, $deviceName, $userAgent, $ipAddress, $scannedAt) {
             return ScanLog::create(array_merge([
                 'user_id' => $scanner?->id,
                 'user_name' => $scannerName,
                 'user_role' => $scannerRole,
                 'device_name' => $deviceName,
                 'user_agent' => $userAgent,
+                'ip_address' => $ipAddress,
                 'scanned_at' => $scannedAt,
             ], $payload));
         };

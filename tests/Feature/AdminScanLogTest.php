@@ -78,6 +78,7 @@ class AdminScanLogTest extends TestCase
             'scan_type' => 'masuk',
             'device_name' => 'Chrome • Windows',
             'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0',
+            'ip_address' => '192.168.1.55',
             'scanned_at' => Carbon::parse('2026-10-12 06:45:00'),
         ]);
 
@@ -91,6 +92,7 @@ class AdminScanLogTest extends TestCase
             'scan_type' => 'pulang',
             'device_name' => 'Chrome • Android (SM-A546E)',
             'user_agent' => 'Mozilla/5.0 (Linux; Android 13; SM-A546E) Chrome/120.0.0.0',
+            'ip_address' => '10.0.0.42',
             'scanned_at' => Carbon::parse('2026-10-12 14:15:00'),
         ]);
 
@@ -138,6 +140,7 @@ class AdminScanLogTest extends TestCase
 
         $response->assertSee('data-device-icon="windows"', false);
         $response->assertSee('data-device-icon="android"', false);
+        $response->assertSee('192.168.1.55');
 
         $todayStats = $response->viewData('todayStats');
         $this->assertEquals(3, $todayStats->total);
@@ -207,6 +210,23 @@ class AdminScanLogTest extends TestCase
 
         $searchResponse->assertOk();
         $this->assertCount(1, $searchResponse->viewData('logs'));
+
+        $ipFilterResponse = $this->actingAs($context['admin'])
+            ->get(route('admin.scan-logs.index', [
+                'ip_address' => '192.168.1.55',
+            ]));
+
+        $ipFilterResponse->assertOk();
+        $this->assertCount(1, $ipFilterResponse->viewData('logs'));
+        $this->assertEquals('192.168.1.55', $ipFilterResponse->viewData('logs')->first()->ip_address);
+
+        $ipSearchResponse = $this->actingAs($context['admin'])
+            ->get(route('admin.scan-logs.index', [
+                'search' => '10.0.0.42',
+            ]));
+
+        $ipSearchResponse->assertOk();
+        $this->assertCount(1, $ipSearchResponse->viewData('logs'));
     }
 
     public function test_attendance_scan_records_detected_device_name_from_user_agent_and_payload(): void
@@ -218,8 +238,9 @@ class AdminScanLogTest extends TestCase
         \App\Models\Setting::updateOrCreate(['key' => 'attendance_radius'], ['value' => '500']);
         \App\Models\Setting::updateOrCreate(['key' => 'jam_masuk'], ['value' => '07:30']);
 
-        // 1. Scan gagal (siswa tidak ditemukan) otomatis mendeteksi perangkat dari User-Agent
+        // 1. Scan gagal (siswa tidak ditemukan) otomatis mendeteksi perangkat & IP
         $failResponse = $this->actingAs($context['operator'])
+            ->withServerVariables(['REMOTE_ADDR' => '192.168.10.88'])
             ->withHeaders([
                 'User-Agent' => 'Mozilla/5.0 (Linux; Android 13; SM-A546E Build/TP1A) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36',
             ])
@@ -233,10 +254,12 @@ class AdminScanLogTest extends TestCase
         $this->assertDatabaseHas('scan_logs', [
             'scan_type' => 'gagal',
             'device_name' => 'Chrome • Android (SM-A546E)',
+            'ip_address' => '192.168.10.88',
         ]);
 
         // 2. Scan berhasil menggunakan device_name eksplisit dari client (mis. User-Agent Client Hints)
         $successResponse = $this->actingAs($context['operator'])
+            ->withServerVariables(['REMOTE_ADDR' => '192.168.10.99'])
             ->postJson(route('attendance.store'), [
                 'student_unique_id' => $context['student']->unique_id,
                 'latitude' => -8.583333,
@@ -249,6 +272,7 @@ class AdminScanLogTest extends TestCase
             'student_id' => $context['student']->id,
             'scan_type' => 'masuk',
             'device_name' => 'Chrome • Android (Redmi Note 13)',
+            'ip_address' => '192.168.10.99',
         ]);
     }
 

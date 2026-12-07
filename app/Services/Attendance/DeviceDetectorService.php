@@ -7,20 +7,22 @@ use Illuminate\Http\Request;
 class DeviceDetectorService
 {
     /**
-     * Deteksi nama perangkat dan user-agent dari HTTP Request serta input opsional dari klien.
+     * Deteksi nama perangkat, user-agent, dan alamat IP dari HTTP Request serta input opsional dari klien.
      *
-     * @return array{device_name: string, user_agent: ?string}
+     * @return array{device_name: string, user_agent: ?string, ip_address: ?string}
      */
     public function detect(Request $request, ?string $clientDeviceName = null): array
     {
         $rawUserAgent = $request->userAgent();
         $userAgent = $rawUserAgent ? mb_substr(trim($rawUserAgent), 0, 500) : null;
+        $ipAddress = $this->resolveIpAddress($request);
 
         $sanitizedClient = $this->sanitizeDeviceName($clientDeviceName);
         if ($sanitizedClient !== null) {
             return [
                 'device_name' => $sanitizedClient,
                 'user_agent' => $userAgent,
+                'ip_address' => $ipAddress,
             ];
         }
 
@@ -32,7 +34,22 @@ class DeviceDetectorService
         return [
             'device_name' => mb_substr($deviceName, 0, 150),
             'user_agent' => $userAgent,
+            'ip_address' => $ipAddress,
         ];
+    }
+
+    /**
+     * Mengambil alamat IP klien secara aman melalui resolver request Laravel.
+     */
+    public function resolveIpAddress(Request $request): ?string
+    {
+        $ip = trim((string) $request->ip());
+
+        if ($ip === '' || filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            return null;
+        }
+
+        return mb_substr($ip, 0, 45);
     }
 
     /**

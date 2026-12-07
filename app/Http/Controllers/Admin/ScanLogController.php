@@ -23,6 +23,7 @@ class ScanLogController extends Controller
             'user_id'     => 'nullable|integer',
             'scan_type'   => 'nullable|in:masuk,pulang,gagal',
             'device_name' => 'nullable|string|max:150',
+            'ip_address'  => 'nullable|ip',
             'search'      => 'nullable|string|max:255',
             'per_page'    => 'nullable|integer|in:15,25,50,100',
         ]);
