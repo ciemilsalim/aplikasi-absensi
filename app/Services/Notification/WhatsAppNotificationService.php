@@ -3,6 +3,7 @@
 namespace App\Services\Notification;
 
 use App\Models\Attendance;
+use App\Models\LeaveRequest;
 use App\Models\Setting;
 use App\Models\Student;
 use Carbon\Carbon;
@@ -50,6 +51,7 @@ class WhatsAppNotificationService
             'notify_clock_in' => $settings->get('wa_notify_clock_in', 'off') === 'on',
             'notify_clock_out' => $settings->get('wa_notify_clock_out', 'off') === 'on',
             'notify_absent' => $settings->get('wa_notify_absent', 'off') === 'on',
+            'notify_daily_summary' => $settings->get('wa_notify_daily_summary', 'off') === 'on',
         ];
     }
 
@@ -254,6 +256,82 @@ class WhatsAppNotificationService
             "• *Tanggal:* {$dateFormatted}\n\n" .
             "*Belum tercatat kehadirannya* di sekolah tanpa surat keterangan (Alpa).\n\n" .
             "Mohon segera mengonfirmasi status kehadiran ananda kepada wali kelas atau melalui aplikasi SIASEK. Terima kasih.";
+
+        return $this->sendToStudentParents($student, $message);
+    }
+
+    /**
+     * Format & kirim notifikasi rekap absensi harian siswa (pukul 09:00)
+     */
+    public function sendDailyAttendanceSummaryNotification(Student $student, ?Attendance $attendance = null, ?Carbon $date = null): array
+    {
+        $config = $this->getConfig();
+        if (!$config['notify_daily_summary']) {
+            return ['status' => 'skipped', 'reason' => 'Notifikasi WA rekap absensi harian dinonaktifkan.'];
+        }
+
+        $targetDate = $date ?? now();
+        $dateFormatted = $targetDate->translatedFormat('l, d F Y');
+        $schoolName = Setting::where('key', 'school_name')->value('value') ?? 'Sekolah';
+        $student->loadMissing(['parents', 'schoolClass']);
+        $className = $student->schoolClass?->name ?? '-';
+
+        $statusText = 'Belum Tercatat Hadir (Alpa)';
+        $timeLine = '';
+
+        if ($attendance) {
+            $status = strtolower((string) $attendance->status);
+            $timeFormatted = $attendance->attendance_time
+                ? Carbon::parse($attendance->attendance_time)->format('H:i')
+                : null;
+
+            switch ($status) {
+                case 'tepat_waktu':
+                case 'hadir':
+                    $statusText = 'Hadir (Tepat Waktu)';
+                    if ($timeFormatted) {
+                        $timeLine = "• *Waktu Masuk:* {$timeFormatted} WITA\n";
+                    }
+                    break;
+                case 'terlambat':
+                    $statusText = 'Hadir (Terlambat)';
+                    if ($timeFormatted) {
+                        $timeLine = "• *Waktu Masuk:* {$timeFormatted} WITA\n";
+                    }
+                    break;
+                case 'izin':
+                    $statusText = 'Izin';
+                    break;
+                case 'sakit':
+                    $statusText = 'Sakit';
+                    break;
+                case 'alpa':
+                default:
+                    $statusText = 'Tidak Hadir (Alpa)';
+                    break;
+            }
+        } else {
+            $approvedLeave = LeaveRequest::where('student_id', $student->id)
+                ->where('status', 'approved')
+                ->whereDate('start_date', '<=', $targetDate)
+                ->whereDate('end_date', '>=', $targetDate)
+                ->first();
+
+            if ($approvedLeave) {
+                $statusText = $approvedLeave->type === 'sakit' ? 'Sakit (Disetujui)' : 'Izin (Disetujui)';
+            }
+        }
+
+        $message = "📋 *Laporan Absensi Harian Siswa - {$schoolName}*\n\n" .
+            "Yth. Orang Tua / Wali Murid,\n" .
+            "Berikut informasi status kehadiran ananda pada hari ini:\n" .
+            "• *Nama:* {$student->name}\n" .
+            "• *NIS:* {$student->nis}\n" .
+            "• *Kelas:* {$className}\n" .
+            "• *Tanggal:* {$dateFormatted}\n" .
+            "• *Status:* {$statusText}\n" .
+            $timeLine .
+            "\nTerima kasih atas perhatian dan kerja sama Bapak/Ibu.";
 
         return $this->sendToStudentParents($student, $message);
     }

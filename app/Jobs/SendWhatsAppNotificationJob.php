@@ -74,6 +74,12 @@ class SendWhatsAppNotificationJob implements ShouldQueue
                     $waService->sendAbsentNotification($student, $dateObj);
                     break;
 
+                case 'daily_summary':
+                    $attendance = $this->attendanceId ? Attendance::find($this->attendanceId) : null;
+                    $dateObj = $this->date ? Carbon::parse($this->date) : now();
+                    $waService->sendDailyAttendanceSummaryNotification($student, $attendance, $dateObj);
+                    break;
+
                 case 'dispensation_terbit':
                 case 'dispensation_keluar':
                 case 'dispensation_kembali':

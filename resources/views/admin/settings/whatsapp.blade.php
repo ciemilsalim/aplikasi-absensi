@@ -100,6 +100,20 @@
                                 <div class="absolute left-1 top-1 bg-white w-5 h-5 rounded-full transition-transform peer-checked:translate-x-5 shadow"></div>
                             </div>
                         </label>
+
+                        {{-- Toggle Daily Summary 09:00 --}}
+                        <label for="wa_notify_daily_summary" class="flex items-center justify-between cursor-pointer p-3.5 rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                            <div class="pr-4">
+                                <p class="text-sm font-semibold text-slate-900 dark:text-slate-200">Laporan Absensi Harian Orang Tua (Jam 09:00)</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Kirim status kehadiran harian setiap siswa aktif (hadir, terlambat, izin, sakit, atau alpa) ke masing-masing orang tua setiap jam 09:00 pagi.</p>
+                            </div>
+                            <div class="relative shrink-0">
+                                <input type="checkbox" id="wa_notify_daily_summary" name="wa_notify_daily_summary" class="sr-only peer"
+                                    {{ ($settings['wa_notify_daily_summary'] ?? 'off') === 'on' ? 'checked' : '' }}>
+                                <div class="block bg-slate-300 dark:bg-slate-700 peer-checked:bg-emerald-600 w-12 h-7 rounded-full transition"></div>
+                                <div class="absolute left-1 top-1 bg-white w-5 h-5 rounded-full transition-transform peer-checked:translate-x-5 shadow"></div>
+                            </div>
+                        </label>
                     </div>
                 </div>
 

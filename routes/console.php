@@ -11,3 +11,4 @@ Artisan::command('inspire', function () {
 Schedule::command('backup:clean')->daily()->at('01:00');
 Schedule::command('backup:run')->daily()->at('01:30');
 Schedule::command('attendance:check-absent')->weekdays()->at('08:30');
+Schedule::command('attendance:send-daily-whatsapp')->weekdays()->at('09:00');
