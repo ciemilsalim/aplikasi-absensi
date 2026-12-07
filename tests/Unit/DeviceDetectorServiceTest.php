@@ -85,4 +85,17 @@ class DeviceDetectorServiceTest extends TestCase
         $this->assertSame('Perangkat Tidak Diketahui', $result['device_name']);
         $this->assertNull($result['user_agent']);
     }
+
+    public function test_resolves_device_categories_for_ui_icons(): void
+    {
+        $this->assertSame('windows', DeviceDetectorService::resolveDeviceCategory('Chrome • Windows'));
+        $this->assertSame('android', DeviceDetectorService::resolveDeviceCategory('Chrome • Android (SM-A546E)'));
+        $this->assertSame('android', DeviceDetectorService::resolveDeviceCategory('Redmi Note 12'));
+        $this->assertSame('iphone', DeviceDetectorService::resolveDeviceCategory('Safari • iPhone'));
+        $this->assertSame('ipad', DeviceDetectorService::resolveDeviceCategory('Safari • iPad'));
+        $this->assertSame('mac', DeviceDetectorService::resolveDeviceCategory('Chrome • Mac'));
+        $this->assertSame('chromebook', DeviceDetectorService::resolveDeviceCategory('Chrome • Chromebook'));
+        $this->assertSame('linux', DeviceDetectorService::resolveDeviceCategory('Firefox • Linux'));
+        $this->assertSame('unknown', DeviceDetectorService::resolveDeviceCategory(null));
+    }
 }

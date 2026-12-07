@@ -136,6 +136,9 @@ class AdminScanLogTest extends TestCase
         $this->assertEquals('Chrome • Windows', $deviceStats->first()->device_name);
         $this->assertEquals(2, $deviceStats->first()->total_scan);
 
+        $response->assertSee('data-device-icon="windows"', false);
+        $response->assertSee('data-device-icon="android"', false);
+
         $todayStats = $response->viewData('todayStats');
         $this->assertEquals(3, $todayStats->total);
         $this->assertEquals(1, $todayStats->total_masuk);

@@ -57,6 +57,51 @@ class DeviceDetectorService
     }
 
     /**
+     * Menentukan kategori perangkat untuk pemilihan ikon UI (windows, android, iphone, ipad, mac, chromebook, linux, unknown).
+     */
+    public static function resolveDeviceCategory(?string $deviceName, ?string $userAgent = null): string
+    {
+        $haystack = strtolower(trim(($deviceName ?? '') . ' ' . ($userAgent ?? '')));
+
+        if ($haystack === '') {
+            return 'unknown';
+        }
+
+        if (str_contains($haystack, 'ipad')) {
+            return 'ipad';
+        }
+
+        if (str_contains($haystack, 'iphone')) {
+            return 'iphone';
+        }
+
+        if (
+            str_contains($haystack, 'android') ||
+            preg_match('/\b(sm-[a-z0-9]+|redmi|xiaomi|oppo|vivo|realme|poco|pixel)\b/i', $haystack) === 1
+        ) {
+            return 'android';
+        }
+
+        if (str_contains($haystack, 'windows')) {
+            return 'windows';
+        }
+
+        if (str_contains($haystack, 'chromebook') || str_contains($haystack, 'cros')) {
+            return 'chromebook';
+        }
+
+        if (str_contains($haystack, 'macintosh') || str_contains($haystack, 'macos') || preg_match('/\bmac\b/', $haystack) === 1) {
+            return 'mac';
+        }
+
+        if (str_contains($haystack, 'linux')) {
+            return 'linux';
+        }
+
+        return 'unknown';
+    }
+
+    /**
      * Membersihkan input nama perangkat dari klien agar aman disimpan dan ditampilkan.
      */
     public function sanitizeDeviceName(?string $deviceName): ?string

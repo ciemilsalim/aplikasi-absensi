@@ -129,10 +129,8 @@
                             @forelse ($deviceStats as $device)
                                 <a href="{{ route('admin.scan-logs.index', array_merge(request()->query(), ['device_name' => $device->device_name])) }}"
                                    class="flex items-center gap-3 p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                                    <div class="w-8 h-8 flex-shrink-0 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25" />
-                                        </svg>
+                                    <div class="w-8 h-8 flex-shrink-0 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center">
+                                        <x-device-icon :device="$device->device_name" class="w-4 h-4" />
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <div class="font-medium text-sm text-gray-800 dark:text-white truncate">{{ $device->device_name }}</div>
@@ -294,8 +292,9 @@
                                             <div class="font-medium text-gray-900 dark:text-white">{{ $log->user_name }}</div>
                                             <div class="text-xs text-slate-400 sm:hidden">{{ ucfirst($log->user_role) }}</div>
                                             @if($log->device_name)
-                                                <div class="text-xs text-sky-600 dark:text-sky-400 md:hidden mt-0.5 truncate max-w-[160px]" title="{{ $log->user_agent ?? $log->device_name }}">
-                                                    {{ $log->device_name }}
+                                                <div class="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300 md:hidden mt-0.5 max-w-[170px]" title="{{ $log->user_agent ?? $log->device_name }}">
+                                                    <x-device-icon :device="$log->device_name" :user-agent="$log->user_agent" class="w-3.5 h-3.5 flex-shrink-0" />
+                                                    <span class="truncate">{{ $log->device_name }}</span>
                                                 </div>
                                             @endif
                                         </td>
@@ -321,9 +320,7 @@
                                         <td class="px-4 py-3 hidden md:table-cell">
                                             @if($log->device_name)
                                                 <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-md bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200 max-w-[190px] truncate" title="{{ $log->user_agent ?? $log->device_name }}">
-                                                    <svg class="w-3.5 h-3.5 flex-shrink-0 text-sky-500" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 0 0 6 3.75v16.5a2.25 2.25 0 0 0 2.25 2.25h7.5A2.25 2.25 0 0 0 18 20.25V3.75a2.25 2.25 0 0 0-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3" />
-                                                    </svg>
+                                                    <x-device-icon :device="$log->device_name" :user-agent="$log->user_agent" class="w-3.5 h-3.5 flex-shrink-0" />
                                                     <span class="truncate">{{ $log->device_name }}</span>
                                                 </span>
                                             @else
