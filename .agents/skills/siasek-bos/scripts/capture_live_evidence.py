@@ -184,15 +184,23 @@ def capture_live_evidence(year=2026, month_num="09", month_slug="september", mon
                 page.goto(login_url, wait_until="networkidle", timeout=30000)
 
                 # Fill login form if login page is present
-                if page.locator("input[name='email'], input[type='email'], #email").count() > 0:
-                    page.fill("input[name='email'], input[type='email'], #email", email)
+                email_selector = "input[name='email'], input[type='email'], #email"
+                try:
+                    page.wait_for_selector(email_selector, timeout=15000)
+                except Exception:
+                    pass
+                if page.locator(email_selector).count() > 0:
+                    page.fill(email_selector, email)
                     page.fill("input[name='password'], input[type='password'], #password", password)
                     page.click("button[type='submit'], input[type='submit']")
+                    page.wait_for_url(lambda url: "/login" not in url, timeout=30000)
                     page.wait_for_load_state("networkidle", timeout=30000)
 
                 # Navigate to target route
                 page.goto(live_url, wait_until="networkidle", timeout=30000)
                 page.wait_for_timeout(3000)  # Wait for charts/components to load
+                if "/login" in page.url:
+                    raise RuntimeError(f"Redirected to login page ({page.url}) when accessing {live_url}")
 
                 orig_filepath = os.path.join(orig_dir, filename)
                 masked_filepath = os.path.join(masked_dir, filename)
