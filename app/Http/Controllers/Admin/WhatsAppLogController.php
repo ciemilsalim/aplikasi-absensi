@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Imports\ParentPhoneImport;
+use App\Models\ParentModel;
 use App\Models\Setting;
 use App\Models\WhatsAppLog;
 use App\Services\Notification\WhatsAppNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Maatwebsite\Excel\Facades\Excel;
 
 class WhatsAppLogController extends Controller
 {
@@ -20,7 +23,7 @@ class WhatsAppLogController extends Controller
             'date_from' => 'nullable|date',
             'date_to' => 'nullable|date',
             'status' => 'nullable|in:sent,simulated,failed',
-            'type' => 'nullable|in:clock_in,clock_out,absent,daily_summary,leave_approved,leave_rejected,test,general',
+            'type' => 'nullable|in:clock_in,clock_out,absent,daily_summary,leave_approved,leave_rejected,announcement,test,general',
             'search' => 'nullable|string|max:100',
             'per_page' => 'nullable|integer|in:15,25,50,100',
         ]);
@@ -110,5 +113,39 @@ class WhatsAppLogController extends Controller
         $output = trim(Artisan::output());
 
         return redirect()->back()->with('success', $output ?: 'Notifikasi WhatsApp rekap harian berhasil dijadwalkan.');
+    }
+
+    /**
+     * Menampilkan halaman import Excel pembaruan nomor HP WhatsApp orang tua dan daftar nomor tidak valid.
+     */
+    public function showImportPhonesForm(WhatsAppNotificationService $waService)
+    {
+        $parents = ParentModel::with(['user', 'students.schoolClass'])->orderBy('name')->get();
+
+        $invalidParents = $parents->filter(fn ($p) => !$waService->isValidWhatsAppPhone($p->phone_number));
+        $validCount = $parents->count() - $invalidParents->count();
+
+        return view('admin.whatsapp-logs.import-phones', [
+            'invalidParents' => $invalidParents,
+            'validCount' => $validCount,
+            'totalParents' => $parents->count(),
+        ]);
+    }
+
+    /**
+     * Memproses upload Excel/CSV untuk memperbarui nomor WhatsApp orang tua secara massal.
+     */
+    public function importPhones(Request $request, WhatsAppNotificationService $waService)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls,csv|max:5120',
+        ]);
+
+        $import = new ParentPhoneImport($waService);
+        Excel::import($import, $request->file('file'));
+
+        return redirect()->route('admin.whatsapp-logs.import-phones.form')
+            ->with('success', "Import selesai: {$import->updatedCount} nomor WhatsApp orang tua diperbarui, {$import->skippedCount} baris dilewati.")
+            ->with('import_row_errors', $import->rowErrors);
     }
 }

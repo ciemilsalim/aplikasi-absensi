@@ -34,9 +34,15 @@
                             <x-input-error class="mt-2" :messages="$errors->get('content')" />
                         </div>
 
-                        <div class="flex items-center">
-                            <input id="publish_now" name="publish_now" type="checkbox" value="1" class="h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-600 dark:bg-slate-800 dark:border-slate-600">
-                            <label for="publish_now" class="ml-2 block text-sm text-gray-900 dark:text-gray-300">Publikasikan sekarang juga</label>
+                        <div class="space-y-3">
+                            <div class="flex items-center">
+                                <input id="publish_now" name="publish_now" type="checkbox" value="1" class="h-4 w-4 rounded border-gray-300 text-sky-600 focus:ring-sky-600 dark:bg-slate-800 dark:border-slate-600">
+                                <label for="publish_now" class="ml-2 block text-sm text-gray-900 dark:text-gray-300">Publikasikan sekarang juga</label>
+                            </div>
+                            <div class="flex items-center">
+                                <input id="broadcast_whatsapp" name="broadcast_whatsapp" type="checkbox" value="1" class="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-600 dark:bg-slate-800 dark:border-slate-600">
+                                <label for="broadcast_whatsapp" class="ml-2 block text-sm font-medium text-emerald-700 dark:text-emerald-300">Kirim broadcast ke WhatsApp Orang Tua (jika dipublikasikan)</label>
+                            </div>
                         </div>
                     </div>
                     <div class="bg-gray-50 dark:bg-slate-800/50 px-6 py-4 flex items-center justify-end gap-4">

@@ -2,6 +2,7 @@
 
 namespace App\Services\Notification;
 
+use App\Models\Announcement;
 use App\Models\Attendance;
 use App\Models\LeaveRequest;
 use App\Models\Setting;
@@ -36,6 +37,19 @@ class WhatsAppNotificationService
         }
 
         return $cleaned;
+    }
+
+    /**
+     * Memeriksa apakah nomor telepon sesuai format nomor WhatsApp seluler Indonesia yang valid (628xxxxxxxxx).
+     */
+    public function isValidWhatsAppPhone(?string $phone): bool
+    {
+        $normalized = $this->normalizePhoneNumber($phone);
+        if (!$normalized) {
+            return false;
+        }
+
+        return (bool) preg_match('/^628[1-9][0-9]{7,11}$/', $normalized);
     }
 
     /**
@@ -495,5 +509,60 @@ class WhatsAppNotificationService
             "Status: Koneksi Berhasil!";
 
         return $this->sendMessage($targetPhone, $testMessage, ['type' => 'test']);
+    }
+
+    /**
+     * Mengirim broadcast pengumuman sekolah ke seluruh orang tua yang memiliki nomor WhatsApp valid.
+     */
+    public function sendAnnouncementBroadcast(Announcement $announcement): array
+    {
+        $schoolName = Setting::where('key', 'school_name')->value('value') ?? 'Sekolah';
+        $plainContent = trim(preg_replace("/\n{3,}/", "\n\n", strip_tags((string) $announcement->content)));
+
+        $message = "📢 *Pengumuman Sekolah - {$schoolName}*\n\n" .
+            "*{$announcement->title}*\n\n" .
+            "{$plainContent}\n\n" .
+            "_Informasi resmi dari {$schoolName}._";
+
+        $parents = \App\Models\ParentModel::query()
+            ->whereNotNull('phone_number')
+            ->where('phone_number', '!=', '')
+            ->get();
+
+        $sentCount = 0;
+        $failedCount = 0;
+        $skippedInvalid = 0;
+        $seenPhones = [];
+
+        foreach ($parents as $parent) {
+            if (!$this->isValidWhatsAppPhone($parent->phone_number)) {
+                $skippedInvalid++;
+                continue;
+            }
+
+            $normalized = $this->normalizePhoneNumber($parent->phone_number);
+            if (isset($seenPhones[$normalized])) {
+                continue;
+            }
+            $seenPhones[$normalized] = true;
+
+            $res = $this->sendMessage($normalized, $message, [
+                'parent_id' => $parent->id,
+                'recipient_name' => $parent->name,
+                'type' => 'announcement',
+            ]);
+
+            if (!empty($res['success'])) {
+                $sentCount++;
+            } else {
+                $failedCount++;
+            }
+        }
+
+        return [
+            'sent' => $sentCount,
+            'failed' => $failedCount,
+            'skipped_invalid' => $skippedInvalid,
+        ];
     }
 }

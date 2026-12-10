@@ -62,6 +62,50 @@
             </div>
         </div>
 
+        {{-- Banner Deteksi Nomor WhatsApp Tidak Valid / Belum Terdaftar --}}
+        @if (session('success'))
+            <div class="bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 px-4 py-3 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-2">
+                <span class="material-icons text-base">check_circle</span>
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
+
+        @if(isset($hasValidWaPhone) && !$hasValidWaPhone)
+            <div class="bg-rose-50/95 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-700/70 p-4 sm:p-5 rounded-3xl shadow-xs space-y-3">
+                <div class="flex items-start gap-3.5">
+                    <div class="p-2.5 bg-rose-600 text-white rounded-2xl shadow-xs shrink-0">
+                        <span class="material-icons text-xl">phonelink_erase</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-bold text-rose-950 dark:text-rose-100 text-xs sm:text-sm">
+                            Nomor WhatsApp Anda Belum Aktif / Format Tidak Valid
+                        </h4>
+                        <p class="text-xs text-rose-800/90 dark:text-rose-200/90 mt-1 leading-relaxed">
+                            Nomor saat ini: <strong class="font-mono">{{ $parent->phone_number ?: 'Belum diisi' }}</strong>. 
+                            Silakan perbarui nomor WhatsApp aktif Anda menggunakan format Indonesia (contoh: <code class="font-mono bg-rose-100 dark:bg-rose-900/60 px-1 rounded">081234567890</code> atau <code class="font-mono bg-rose-100 dark:bg-rose-900/60 px-1 rounded">6281234567890</code>) agar dapat menerima notifikasi absensi dan pengumuman sekolah.
+                        </p>
+                        <form action="{{ route('parent.whatsapp-phone.update') }}" method="POST" class="mt-3 flex flex-col sm:flex-row items-stretch sm:items-start gap-2.5 max-w-xl">
+                            @csrf
+                            @method('PATCH')
+                            <div class="flex-1">
+                                <input type="text" name="phone_number" value="{{ old('phone_number', $parent->phone_number ?? '') }}"
+                                    placeholder="Contoh: 081234567890" required
+                                    class="w-full rounded-xl border-rose-300 dark:border-rose-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-xs sm:text-sm px-3.5 py-2.5 focus:border-rose-500 focus:ring-rose-500">
+                                @error('phone_number')
+                                    <p class="text-[11px] text-rose-700 dark:text-rose-300 font-semibold mt-1">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <button type="submit"
+                                class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition whitespace-nowrap">
+                                <span class="material-icons text-sm">save</span>
+                                <span>Simpan Nomor WhatsApp</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         {{-- Banner Pengajuan Menunggu Verifikasi Sekolah --}}
         @if(isset($pendingRequests) && $pendingRequests->isNotEmpty())
             <div class="bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-700/60 p-4 sm:p-5 rounded-3xl shadow-2xs space-y-3">

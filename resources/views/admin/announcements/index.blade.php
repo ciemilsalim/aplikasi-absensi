@@ -13,16 +13,35 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white dark:bg-slate-800 overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900 dark:text-gray-100">
-                    <div class="flex justify-between items-center mb-6">
-                        <h3 class="text-lg font-medium">Daftar Pengumuman</h3>
-                        <a href="{{ route('admin.announcements.create') }}" class="inline-flex items-center px-4 py-2 bg-sky-600 text-white rounded-md hover:bg-sky-700 text-sm font-medium">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-                            Buat Pengumuman Baru
-                        </a>
+                    <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
+                        <div>
+                            <h3 class="text-lg font-medium">Daftar Pengumuman</h3>
+                            @if(isset($validWaParentsCount))
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                    Kesiapan Broadcast WA: <strong class="text-emerald-600 dark:text-emerald-400">{{ $validWaParentsCount }}</strong> nomor ortu valid
+                                    @if(($invalidWaParentsCount ?? 0) > 0)
+                                        &bull; <strong class="text-rose-600 dark:text-rose-400">{{ $invalidWaParentsCount }}</strong> nomor kosong/tidak valid
+                                    @endif
+                                </p>
+                            @endif
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a href="{{ route('admin.whatsapp-logs.import-phones.form') }}" class="inline-flex items-center px-3.5 py-2 bg-emerald-600 text-white rounded-md hover:bg-emerald-700 text-xs sm:text-sm font-medium">
+                                <span class="material-icons text-base mr-1.5">upload_file</span>
+                                Import Excel No. WA
+                            </a>
+                            <a href="{{ route('admin.announcements.create') }}" class="inline-flex items-center px-4 py-2 bg-sky-600 text-white rounded-md hover:bg-sky-700 text-xs sm:text-sm font-medium">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                                Buat Pengumuman Baru
+                            </a>
+                        </div>
                     </div>
 
                     @if (session('success'))
                         <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4" role="alert"><p>{{ session('success') }}</p></div>
+                    @endif
+                    @if (session('error'))
+                        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-4" role="alert"><p>{{ session('error') }}</p></div>
                     @endif
 
                     <div class="relative overflow-x-auto shadow-md sm:rounded-lg">
@@ -58,7 +77,13 @@
                                     </td>
                                     <td class="px-6 py-4">{{ $announcement->published_at ? $announcement->published_at->translatedFormat('d F Y, H:i') : '-' }}</td>
                                     <td class="px-6 py-4">
-                                        <div class="flex items-center justify-center gap-4">
+                                        <div class="flex items-center justify-center gap-3">
+                                            @if ($announcement->published_at && $announcement->published_at->isPast())
+                                                <form action="{{ route('admin.announcements.broadcast-whatsapp', $announcement) }}" method="POST" onsubmit="return confirm('Kirim broadcast pengumuman ini ke seluruh nomor WhatsApp orang tua yang valid?');">
+                                                    @csrf
+                                                    <button type="submit" class="font-medium text-emerald-600 dark:text-emerald-400 hover:underline">Broadcast WA</button>
+                                                </form>
+                                            @endif
                                             <a href="{{ route('admin.announcements.edit', $announcement) }}" class="font-medium text-blue-600 dark:text-blue-500 hover:underline">Edit</a>
                                             <form action="{{ route('admin.announcements.destroy', $announcement) }}" method="POST" onsubmit="return confirm('Anda yakin ingin menghapus pengumuman ini?');">
                                                 @csrf

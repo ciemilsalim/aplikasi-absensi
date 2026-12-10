@@ -9,6 +9,11 @@
                 Monitoring & Riwayat Notifikasi WhatsApp Orang Tua
             </h2>
             <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('admin.whatsapp-logs.import-phones.form') }}"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition">
+                    <span class="material-icons text-sm">upload_file</span>
+                    <span>Import Excel No. WA</span>
+                </a>
                 <a href="{{ route('admin.settings.whatsapp') }}"
                     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition">
                     <span class="material-icons text-sm">settings</span>
@@ -118,6 +123,7 @@
                             <option value="daily_summary" {{ ($filters['type'] ?? '') === 'daily_summary' ? 'selected' : '' }}>Rekap Harian</option>
                             <option value="leave_approved" {{ ($filters['type'] ?? '') === 'leave_approved' ? 'selected' : '' }}>Izin Disetujui</option>
                             <option value="leave_rejected" {{ ($filters['type'] ?? '') === 'leave_rejected' ? 'selected' : '' }}>Izin Ditolak</option>
+                            <option value="announcement" {{ ($filters['type'] ?? '') === 'announcement' ? 'selected' : '' }}>Pengumuman</option>
                             <option value="test" {{ ($filters['type'] ?? '') === 'test' ? 'selected' : '' }}>Uji Coba</option>
                         </select>
                     </div>
@@ -180,6 +186,7 @@
                                                 'daily_summary' => 'Rekap Harian',
                                                 'leave_approved' => 'Izin Disetujui',
                                                 'leave_rejected' => 'Izin Ditolak',
+                                                'announcement' => 'Pengumuman',
                                                 'test' => 'Uji Coba',
                                             ];
                                         @endphp

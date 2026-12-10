@@ -198,6 +198,8 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::get('/whatsapp-logs', [\App\Http\Controllers\Admin\WhatsAppLogController::class, 'index'])->name('whatsapp-logs.index');
         Route::post('/whatsapp-logs/{whatsappLog}/retry', [\App\Http\Controllers\Admin\WhatsAppLogController::class, 'retry'])->name('whatsapp-logs.retry');
         Route::post('/whatsapp-logs/send-daily-now', [\App\Http\Controllers\Admin\WhatsAppLogController::class, 'sendDailyNow'])->name('whatsapp-logs.send-daily-now');
+        Route::get('/whatsapp-logs/import-phones', [\App\Http\Controllers\Admin\WhatsAppLogController::class, 'showImportPhonesForm'])->name('whatsapp-logs.import-phones.form');
+        Route::post('/whatsapp-logs/import-phones', [\App\Http\Controllers\Admin\WhatsAppLogController::class, 'importPhones'])->name('whatsapp-logs.import-phones');
         // Pengaturan Aplikasi
         Route::get('/settings/identity', [SettingController::class, 'identity'])->name('settings.identity');
         Route::get('/settings/appearance', [SettingController::class, 'appearance'])->name('settings.appearance');
@@ -207,6 +209,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
 
         // Pengumuman
+        Route::post('announcements/{announcement}/broadcast-whatsapp', [AnnouncementController::class, 'broadcastWhatsApp'])->name('announcements.broadcast-whatsapp');
         Route::resource('announcements', AnnouncementController::class);
 
         // Kurikulum & Kalender Pendidikan
@@ -301,6 +304,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
 // == GRUP RUTE ORANG TUA ==
 Route::middleware(['auth', 'parent'])->prefix('parent')->name('parent.')->group(function () {
     Route::get('/dashboard', [ParentDashboardController::class, 'index'])->name('dashboard');
+    Route::patch('/whatsapp-phone', [ParentDashboardController::class, 'updateWhatsappPhone'])->name('whatsapp-phone.update');
     Route::get('/guide', [ParentDashboardController::class, 'guide'])->name('guide');
     Route::resource('leave-requests', ParentLeaveRequestController::class)->only(['index', 'create', 'store']);
 

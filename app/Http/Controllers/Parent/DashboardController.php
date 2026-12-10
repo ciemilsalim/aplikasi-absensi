@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Announcement;
 use App\Models\Notification;
+use App\Services\Notification\WhatsAppNotificationService;
 
 class DashboardController extends Controller
 {
@@ -115,6 +116,8 @@ class DashboardController extends Controller
         }
 
         $isOffDay = $isWeekend || $isHoliday;
+        $waService = app(WhatsAppNotificationService::class);
+        $hasValidWaPhone = $waService->isValidWhatsAppPhone($parent->phone_number);
 
         return view('parent.dashboard', compact(
             'students', 
@@ -124,8 +127,42 @@ class DashboardController extends Controller
             'isOffDay',
             'offDayReason',
             'isWeekend',
-            'isHoliday'
+            'isHoliday',
+            'parent',
+            'hasValidWaPhone'
         ));
+    }
+
+    /**
+     * Memperbarui nomor WhatsApp orang tua secara mandiri sesuai format Indonesia.
+     */
+    public function updateWhatsappPhone(Request $request, WhatsAppNotificationService $waService)
+    {
+        $request->validate([
+            'phone_number' => ['required', 'string', 'max:25'],
+        ]);
+
+        $rawPhone = $request->input('phone_number');
+        if (!$waService->isValidWhatsAppPhone($rawPhone)) {
+            return redirect()->back()
+                ->withErrors(['phone_number' => 'Format nomor WhatsApp tidak valid. Gunakan nomor HP Indonesia aktif, contoh: 081234567890 atau 6281234567890.'])
+                ->withInput();
+        }
+
+        $normalized = $waService->normalizePhoneNumber($rawPhone);
+        $user = Auth::user();
+        $parent = $user->parent;
+
+        if (!$parent) {
+            $parent = \App\Models\ParentModel::firstOrCreate(
+                ['user_id' => $user->id],
+                ['name' => $user->name]
+            );
+        }
+
+        $parent->update(['phone_number' => $normalized]);
+
+        return redirect()->back()->with('success', "Nomor WhatsApp berhasil diperbarui menjadi {$normalized}. Notifikasi sekolah kini aktif.");
     }
 
     /**
