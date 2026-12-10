@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\BroadcastAnnouncementWhatsAppJob;
+use App\Jobs\SendAnnouncementRecipientWhatsAppJob;
 use App\Models\Announcement;
 use App\Models\ParentModel;
 use App\Models\Setting;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Services\Notification\WhatsAppNotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -80,8 +82,12 @@ class WhatsAppAnnouncementAndPhoneTest extends TestCase
             return $job->announcementId === $announcement->id;
         });
 
-        // Jalankan job secara langsung untuk verifikasi deduplikasi & log
+        // Jalankan job orchestrator (dengan Queue::fake aktif) -> menjadwalkan tepat 1 job terdeduplikasi
         (new BroadcastAnnouncementWhatsAppJob($announcement->id))->handle(app(WhatsAppNotificationService::class));
+        Queue::assertPushed(SendAnnouncementRecipientWhatsAppJob::class, 1);
+
+        // Jalankan pengiriman langsung untuk verifikasi log
+        app(WhatsAppNotificationService::class)->sendAnnouncementBroadcast($announcement);
 
         $this->assertDatabaseCount('whatsapp_logs', 1);
         $this->assertDatabaseHas('whatsapp_logs', [
@@ -234,6 +240,97 @@ class WhatsAppAnnouncementAndPhoneTest extends TestCase
         $this->assertDatabaseHas('whatsapp_logs', [
             'recipient_phone' => '12345',
             'status' => 'failed',
+        ]);
+    }
+
+    public function test_safe_broadcast_dispatches_staggered_recipient_jobs_with_idempotency_and_generic_webhook(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        // Simpan pengaturan Generic HTTP Webhook & rate-limit anti-ban
+        $this->actingAs($admin)
+            ->post(route('admin.settings.update'), [
+                'form_type' => 'whatsapp',
+                'wa_gateway_provider' => 'generic',
+                'wa_gateway_url' => 'http://localhost:3000/api/send',
+                'wa_gateway_token' => 'webhook-secret-999',
+                'wa_broadcast_delay_min' => '5',
+                'wa_broadcast_delay_max' => '10',
+                'wa_broadcast_batch_size' => '20',
+                'wa_broadcast_batch_cooldown' => '60',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertEquals('generic', Setting::where('key', 'wa_gateway_provider')->value('value'));
+        $this->assertEquals('5', Setting::where('key', 'wa_broadcast_delay_min')->value('value'));
+
+        $p1User = User::factory()->create(['role' => 'parent']);
+        $p1 = ParentModel::create([
+            'user_id' => $p1User->id,
+            'name' => 'Ortu 1',
+            'phone_number' => '6281211112222',
+            'is_onboarding_completed' => true,
+        ]);
+
+        $p2User = User::factory()->create(['role' => 'parent']);
+        $p2 = ParentModel::create([
+            'user_id' => $p2User->id,
+            'name' => 'Ortu 2',
+            'phone_number' => '6281233334444',
+            'is_onboarding_completed' => true,
+        ]);
+
+        $announcement = Announcement::create([
+            'user_id' => $admin->id,
+            'title' => 'Rapat Komite Sekolah',
+            'content' => 'Diharapkan kehadiran Bapak/Ibu.',
+            'published_at' => now(),
+        ]);
+
+        Queue::fake();
+
+        $summary = app(WhatsAppNotificationService::class)->dispatchSafeAnnouncementBroadcast($announcement);
+
+        $this->assertEquals(2, $summary['scheduled']);
+        $this->assertGreaterThanOrEqual(5, $summary['estimated_duration_seconds']);
+
+        Queue::assertPushed(SendAnnouncementRecipientWhatsAppJob::class, 2);
+        Queue::assertPushed(SendAnnouncementRecipientWhatsAppJob::class, function ($job) use ($p2) {
+            return $job->parentId === $p2->id && $job->delay !== null;
+        });
+
+        // Eksekusi job via Generic HTTP Webhook + uji idempotency (eksekusi kedua harus dicegah)
+        Http::fake([
+            'http://localhost:3000/api/send' => Http::response(['ok' => true], 200),
+        ]);
+
+        $waService = app(WhatsAppNotificationService::class);
+        $job1 = new SendAnnouncementRecipientWhatsAppJob(
+            $announcement->id,
+            $p1->id,
+            $p1->name,
+            '6281211112222',
+            'Pesan Rapat Komite'
+        );
+
+        $job1->handle($waService);
+        $job1->handle($waService); // Pemanggilan kedua tidak boleh mengirim ulang
+
+        Http::assertSentCount(1);
+        Http::assertSent(function ($request) {
+            return $request->url() === 'http://localhost:3000/api/send' &&
+                $request->hasHeader('Authorization', 'Bearer webhook-secret-999') &&
+                $request['phone'] === '6281211112222' &&
+                $request['message'] === 'Pesan Rapat Komite';
+        });
+
+        $this->assertDatabaseHas('whatsapp_logs', [
+            'parent_id' => $p1->id,
+            'type' => 'announcement',
+            'provider' => 'generic',
+            'status' => 'sent',
+            'http_status' => 200,
         ]);
     }
 }

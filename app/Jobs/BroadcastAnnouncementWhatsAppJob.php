@@ -31,7 +31,7 @@ class BroadcastAnnouncementWhatsAppJob implements ShouldQueue
             return;
         }
 
-        $result = $waService->sendAnnouncementBroadcast($announcement);
-        Log::info("[BroadcastAnnouncementWhatsAppJob] Pengumuman '{$announcement->title}' selesai dibroadcast.", $result);
+        $result = $waService->dispatchSafeAnnouncementBroadcast($announcement);
+        Log::info("[BroadcastAnnouncementWhatsAppJob] Pengumuman '{$announcement->title}' dijadwalkan bertahap.", $result);
     }
 }

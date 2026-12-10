@@ -601,7 +601,7 @@
                         <span class="material-icons text-base transition-transform shrink-0" :class="{ 'rotate-180': openFaq === 5 }">expand_more</span>
                     </button>
                     <div x-show="openFaq === 5" class="p-4 text-xs text-slate-600 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 space-y-1.5 leading-relaxed bg-white dark:bg-slate-850">
-                        <p>Pastikan nomor ponsel yang terdaftar menggunakan format WhatsApp yang aktif. Anda dapat memperbarui data nomor HP melalui menu <strong>Profil Akun</strong> atau menghubungi Admin Sekolah.</p>
+                        <p>Pastikan nomor ponsel yang terdaftar menggunakan format WhatsApp Indonesia aktif (contoh: <code class="font-mono">081234567890</code> atau <code class="font-mono">6281234567890</code>). Jika nomor Anda kosong atau formatnya tidak valid, <strong>Dasbor Orang Tua</strong> akan otomatis menampilkan banner peringatan agar Anda dapat langsung memperbarui nomor WhatsApp secara mandiri, atau hubungi Admin Sekolah.</p>
                     </div>
                 </div>
 

@@ -121,6 +121,10 @@ class SettingController extends Controller
                 'wa_gateway_provider' => 'required|string|in:fonnte,wablas,generic,log',
                 'wa_gateway_token' => 'nullable|string|max:500',
                 'wa_gateway_url' => 'nullable|url|max:500',
+                'wa_broadcast_delay_min' => 'nullable|integer|min:2|max:60',
+                'wa_broadcast_delay_max' => 'nullable|integer|min:2|max:120|gte:wa_broadcast_delay_min',
+                'wa_broadcast_batch_size' => 'nullable|integer|min:5|max:200',
+                'wa_broadcast_batch_cooldown' => 'nullable|integer|min:10|max:600',
             ]);
 
             $settingsToUpdate['wa_gateway_provider'] = $request->input('wa_gateway_provider', 'log');
@@ -131,6 +135,19 @@ class SettingController extends Controller
             $settingsToUpdate['wa_notify_absent'] = $request->has('wa_notify_absent') ? 'on' : 'off';
             $settingsToUpdate['wa_notify_daily_summary'] = $request->has('wa_notify_daily_summary') ? 'on' : 'off';
             $settingsToUpdate['wa_notify_leave'] = $request->has('wa_notify_leave') ? 'on' : 'off';
+
+            if ($request->filled('wa_broadcast_delay_min')) {
+                $settingsToUpdate['wa_broadcast_delay_min'] = (string) $request->input('wa_broadcast_delay_min');
+            }
+            if ($request->filled('wa_broadcast_delay_max')) {
+                $settingsToUpdate['wa_broadcast_delay_max'] = (string) $request->input('wa_broadcast_delay_max');
+            }
+            if ($request->filled('wa_broadcast_batch_size')) {
+                $settingsToUpdate['wa_broadcast_batch_size'] = (string) $request->input('wa_broadcast_batch_size');
+            }
+            if ($request->filled('wa_broadcast_batch_cooldown')) {
+                $settingsToUpdate['wa_broadcast_batch_cooldown'] = (string) $request->input('wa_broadcast_batch_cooldown');
+            }
         }
 
         // Jalankan validasi

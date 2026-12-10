@@ -136,6 +136,43 @@
                             </div>
                         </label>
                     </div>
+
+                    {{-- Pengaturan Keamanan Broadcast Massal (Anti-Ban) --}}
+                    <div class="border-t border-slate-200 dark:border-slate-700/80 pt-6 space-y-4">
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Keamanan Broadcast Massal (Anti-Spam / Anti-Ban)</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                Pengiriman broadcast pengumuman otomatis dijadwalkan bertahap per penerima menggunakan antrean (<code class="font-mono">queue:work</code>) dengan jeda acak dan jeda antar gelombang agar aman untuk Generic HTTP Webhook.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div>
+                                <x-input-label for="wa_broadcast_delay_min" :value="__('Jeda Min / Pesan (Detik)')" />
+                                <x-text-input id="wa_broadcast_delay_min" class="block mt-1 w-full" type="number" min="2" max="60" name="wa_broadcast_delay_min"
+                                    :value="old('wa_broadcast_delay_min', $settings['wa_broadcast_delay_min'] ?? '5')" />
+                                <x-input-error class="mt-1" :messages="$errors->get('wa_broadcast_delay_min')" />
+                            </div>
+                            <div>
+                                <x-input-label for="wa_broadcast_delay_max" :value="__('Jeda Maks / Pesan (Detik)')" />
+                                <x-text-input id="wa_broadcast_delay_max" class="block mt-1 w-full" type="number" min="2" max="120" name="wa_broadcast_delay_max"
+                                    :value="old('wa_broadcast_delay_max', $settings['wa_broadcast_delay_max'] ?? '12')" />
+                                <x-input-error class="mt-1" :messages="$errors->get('wa_broadcast_delay_max')" />
+                            </div>
+                            <div>
+                                <x-input-label for="wa_broadcast_batch_size" :value="__('Jumlah Pesan / Gelombang')" />
+                                <x-text-input id="wa_broadcast_batch_size" class="block mt-1 w-full" type="number" min="5" max="200" name="wa_broadcast_batch_size"
+                                    :value="old('wa_broadcast_batch_size', $settings['wa_broadcast_batch_size'] ?? '30')" />
+                                <x-input-error class="mt-1" :messages="$errors->get('wa_broadcast_batch_size')" />
+                            </div>
+                            <div>
+                                <x-input-label for="wa_broadcast_batch_cooldown" :value="__('Jeda Antar Gelombang (Detik)')" />
+                                <x-text-input id="wa_broadcast_batch_cooldown" class="block mt-1 w-full" type="number" min="10" max="600" name="wa_broadcast_batch_cooldown"
+                                    :value="old('wa_broadcast_batch_cooldown', $settings['wa_broadcast_batch_cooldown'] ?? '60')" />
+                                <x-input-error class="mt-1" :messages="$errors->get('wa_broadcast_batch_cooldown')" />
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="bg-slate-50 dark:bg-slate-850/60 px-6 py-4 flex items-center justify-end border-t border-slate-200/80 dark:border-slate-700">

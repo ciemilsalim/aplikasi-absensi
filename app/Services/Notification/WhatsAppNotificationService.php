@@ -68,6 +68,10 @@ class WhatsAppNotificationService
             'notify_absent' => $settings->get('wa_notify_absent', 'off') === 'on',
             'notify_daily_summary' => $settings->get('wa_notify_daily_summary', 'off') === 'on',
             'notify_leave' => $settings->get('wa_notify_leave', 'off') === 'on',
+            'broadcast_delay_min' => max(2, (int) $settings->get('wa_broadcast_delay_min', 5)),
+            'broadcast_delay_max' => max(2, (int) $settings->get('wa_broadcast_delay_max', 12)),
+            'broadcast_batch_size' => max(5, (int) $settings->get('wa_broadcast_batch_size', 30)),
+            'broadcast_batch_cooldown' => max(10, (int) $settings->get('wa_broadcast_batch_cooldown', 60)),
         ];
     }
 
@@ -512,26 +516,34 @@ class WhatsAppNotificationService
     }
 
     /**
-     * Mengirim broadcast pengumuman sekolah ke seluruh orang tua yang memiliki nomor WhatsApp valid.
+     * Format isi pesan broadcast pengumuman sekolah.
      */
-    public function sendAnnouncementBroadcast(Announcement $announcement): array
+    public function formatAnnouncementMessage(Announcement $announcement): string
     {
         $schoolName = Setting::where('key', 'school_name')->value('value') ?? 'Sekolah';
         $decodedText = html_entity_decode(strip_tags((string) $announcement->content), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $plainContent = trim(preg_replace("/\n{3,}/", "\n\n", $decodedText));
 
-        $message = "📢 *Pengumuman Sekolah - {$schoolName}*\n\n" .
+        return "📢 *Pengumuman Sekolah - {$schoolName}*\n\n" .
             "*{$announcement->title}*\n\n" .
             "{$plainContent}\n\n" .
             "_Informasi resmi dari {$schoolName}._";
+    }
 
+    /**
+     * Mengumpulkan daftar penerima orang tua yang valid dan terdeduplikasi.
+     *
+     * @return array{recipients: array<int, array{parent_id: int, name: string, phone: string}>, skipped_invalid: int}
+     */
+    public function collectValidBroadcastRecipients(): array
+    {
         $parents = \App\Models\ParentModel::query()
             ->whereNotNull('phone_number')
             ->where('phone_number', '!=', '')
+            ->orderBy('id')
             ->get();
 
-        $sentCount = 0;
-        $failedCount = 0;
+        $recipients = [];
         $skippedInvalid = 0;
         $seenPhones = [];
 
@@ -547,9 +559,82 @@ class WhatsAppNotificationService
             }
             $seenPhones[$normalized] = true;
 
-            $res = $this->sendMessage($normalized, $message, [
+            $recipients[] = [
                 'parent_id' => $parent->id,
-                'recipient_name' => $parent->name,
+                'name' => $parent->name,
+                'phone' => $normalized,
+            ];
+        }
+
+        return [
+            'recipients' => $recipients,
+            'skipped_invalid' => $skippedInvalid,
+        ];
+    }
+
+    /**
+     * Menjadwalkan broadcast pengumuman secara bertahap per penerima dengan jeda acak & cooldown batch (anti-ban).
+     */
+    public function dispatchSafeAnnouncementBroadcast(Announcement $announcement): array
+    {
+        $config = $this->getConfig();
+        $delayMin = $config['broadcast_delay_min'];
+        $delayMax = max($delayMin, $config['broadcast_delay_max']);
+        $batchSize = $config['broadcast_batch_size'];
+        $batchCooldown = $config['broadcast_batch_cooldown'];
+
+        $message = $this->formatAnnouncementMessage($announcement);
+        $collected = $this->collectValidBroadcastRecipients();
+        $recipients = $collected['recipients'];
+
+        $cumulativeDelay = 0;
+        $scheduledCount = 0;
+
+        foreach ($recipients as $index => $recipient) {
+            if ($index > 0) {
+                $cumulativeDelay += random_int($delayMin, $delayMax);
+                if ($index % $batchSize === 0) {
+                    $cumulativeDelay += $batchCooldown;
+                }
+            }
+
+            $job = \App\Jobs\SendAnnouncementRecipientWhatsAppJob::dispatch(
+                $announcement->id,
+                $recipient['parent_id'],
+                $recipient['name'],
+                $recipient['phone'],
+                $message
+            );
+
+            if ($cumulativeDelay > 0) {
+                $job->delay(now()->addSeconds($cumulativeDelay));
+            }
+
+            $scheduledCount++;
+        }
+
+        return [
+            'scheduled' => $scheduledCount,
+            'skipped_invalid' => $collected['skipped_invalid'],
+            'estimated_duration_seconds' => $cumulativeDelay,
+        ];
+    }
+
+    /**
+     * Mengirim broadcast pengumuman sekolah ke seluruh orang tua yang memiliki nomor WhatsApp valid.
+     */
+    public function sendAnnouncementBroadcast(Announcement $announcement): array
+    {
+        $message = $this->formatAnnouncementMessage($announcement);
+        $collected = $this->collectValidBroadcastRecipients();
+
+        $sentCount = 0;
+        $failedCount = 0;
+
+        foreach ($collected['recipients'] as $recipient) {
+            $res = $this->sendMessage($recipient['phone'], $message, [
+                'parent_id' => $recipient['parent_id'],
+                'recipient_name' => $recipient['name'],
                 'type' => 'announcement',
             ]);
 
@@ -563,7 +648,7 @@ class WhatsAppNotificationService
         return [
             'sent' => $sentCount,
             'failed' => $failedCount,
-            'skipped_invalid' => $skippedInvalid,
+            'skipped_invalid' => $collected['skipped_invalid'],
         ];
     }
 }

@@ -427,6 +427,40 @@
                 </p>
             </div>
         </div>
+
+        <!-- Panduan Lengkap Fitur WhatsApp Gateway, Broadcast Pengumuman & Import Nomor HP -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-emerald-200/80 dark:border-emerald-900/60 shadow-sm space-y-4"
+             x-show="matchesSearch('admin whatsapp gateway webhook generic broadcast pengumuman log notifikasi import excel nomor hp orang tua anti ban jeda')">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="material-icons text-emerald-600 dark:text-emerald-400">mark_chat_read</span>
+                    <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Panduan Notifikasi WhatsApp, Broadcast Pengumuman &amp; Import Nomor HP</h3>
+                </div>
+                <span class="px-2.5 py-1 rounded-xl text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800">WhatsApp</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
+                    <p class="font-bold text-slate-900 dark:text-white">1. Konfigurasi Gateway &amp; Generic HTTP Webhook</p>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li>Buka <strong>Tampilan &amp; Logo → Gateway WhatsApp</strong> (<code class="font-mono">/admin/settings/whatsapp</code>).</li>
+                        <li>Pilih <strong>Generic HTTP Webhook</strong> jika memakai gateway self-hosted (WAHA/Baileys), isi <strong>Custom Endpoint URL</strong> dan <strong>API Token</strong>, lalu uji dengan tombol <strong>Kirim Pesan Uji Coba</strong>.</li>
+                        <li>Aktifkan pemicu sesuai kebutuhan: <em>Presensi Masuk</em>, <em>Presensi Pulang</em>, <em>Alpa</em>, <em>Rekap Harian 09:00</em>, dan <em>Status Izin/Sakit</em>.</li>
+                        <li>Atur parameter <strong>Keamanan Broadcast Massal</strong> (default: jeda 5–12 detik/pesan &amp; istirahat 60 detik setiap 30 pesan) agar pengiriman aman dari blokir.</li>
+                    </ul>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 space-y-2">
+                    <p class="font-bold text-slate-900 dark:text-white">2. Broadcast Pengumuman, Log WA &amp; Import Excel</p>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li>Di menu <strong>Pengumuman</strong>, centang <em>Kirim broadcast ke WhatsApp Orang Tua</em> saat publikasi atau klik tombol <strong>Broadcast WA</strong> pada pengumuman berstatus <em>Published</em>.</li>
+                        <li>Pantau seluruh riwayat pengiriman (Terkirim, Simulasi, Gagal) di menu <strong>Log Notifikasi WA</strong> (<code class="font-mono">/admin/whatsapp-logs</code>) dan gunakan tombol <strong>Kirim Ulang</strong> bila ada yang gagal.</li>
+                        <li>Untuk memperbarui nomor HP orang tua secara massal, buka <strong>Import Excel No. WA</strong> (<code class="font-mono">/admin/whatsapp-logs/import-phones</code>) dan unggah file Excel/CSV berkolom <code class="font-mono">email</code> (atau <code class="font-mono">nama</code>) dan <code class="font-mono">nomor_hp</code> (<code class="font-mono">08...</code> / <code class="font-mono">628...</code>).</li>
+                        <li>Pastikan worker antrean (<code class="font-mono">php artisan queue:work</code>) aktif di server agar broadcast bertahap berjalan di latar belakang.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- ================= 4. PANDUAN ORANG TUA / WALI ================= -->
