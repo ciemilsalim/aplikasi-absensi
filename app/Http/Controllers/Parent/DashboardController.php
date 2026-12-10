@@ -160,6 +160,19 @@ class DashboardController extends Controller
             );
         }
 
+        $duplicateExists = \App\Models\ParentModel::where('id', '!=', $parent->id)
+            ->where(function ($q) use ($normalized, $rawPhone) {
+                $q->where('phone_number', $normalized)
+                    ->orWhere('phone_number', trim($rawPhone));
+            })
+            ->exists();
+
+        if ($duplicateExists) {
+            return redirect()->back()
+                ->withErrors(['phone_number' => 'Nomor WhatsApp ini sudah terdaftar pada akun orang tua lain.'])
+                ->withInput();
+        }
+
         $parent->update(['phone_number' => $normalized]);
 
         return redirect()->back()->with('success', "Nomor WhatsApp berhasil diperbarui menjadi {$normalized}. Notifikasi sekolah kini aktif.");

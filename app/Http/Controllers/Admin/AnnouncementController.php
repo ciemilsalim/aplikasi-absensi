@@ -65,6 +65,12 @@ class AnnouncementController extends Controller
                 ->with('success', 'Pengumuman berhasil dibuat dan broadcast WhatsApp ke orang tua telah dijadwalkan.');
         }
 
+        if ($request->boolean('broadcast_whatsapp') && !$announcement->published_at) {
+            return redirect()->route('admin.announcements.index')
+                ->with('success', 'Pengumuman berhasil dibuat sebagai Draft.')
+                ->with('error', 'Broadcast WhatsApp belum dikirim karena pengumuman masih berstatus Draft. Publikasikan terlebih dahulu.');
+        }
+
         return redirect()->route('admin.announcements.index')->with('success', 'Pengumuman berhasil dibuat.');
     }
 
@@ -108,6 +114,12 @@ class AnnouncementController extends Controller
             BroadcastAnnouncementWhatsAppJob::dispatch($announcement->id);
             return redirect()->route('admin.announcements.index')
                 ->with('success', 'Pengumuman berhasil diperbarui dan broadcast WhatsApp ke orang tua telah dijadwalkan.');
+        }
+
+        if ($request->boolean('broadcast_whatsapp') && !$announcement->published_at) {
+            return redirect()->route('admin.announcements.index')
+                ->with('success', 'Pengumuman berhasil diperbarui sebagai Draft.')
+                ->with('error', 'Broadcast WhatsApp belum dikirim karena pengumuman masih berstatus Draft. Publikasikan terlebih dahulu.');
         }
 
         return redirect()->route('admin.announcements.index')->with('success', 'Pengumuman berhasil diperbarui.');

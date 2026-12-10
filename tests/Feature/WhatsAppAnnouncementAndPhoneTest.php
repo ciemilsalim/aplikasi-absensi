@@ -184,4 +184,56 @@ class WhatsAppAnnouncementAndPhoneTest extends TestCase
 
         $this->assertEquals('6281355556666', $p1->fresh()->phone_number);
     }
+
+    public function test_duplicate_phone_number_is_rejected_gracefully_in_self_update_and_excel_import(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $u1 = User::factory()->create(['role' => 'parent', 'email' => 'ortu_a@example.com']);
+        ParentModel::create([
+            'user_id' => $u1->id,
+            'name' => 'Ortu A',
+            'phone_number' => '6281200001111',
+            'is_onboarding_completed' => true,
+        ]);
+
+        $u2 = User::factory()->create(['role' => 'parent', 'email' => 'ortu_b@example.com']);
+        $p2 = ParentModel::create([
+            'user_id' => $u2->id,
+            'name' => 'Ortu B',
+            'phone_number' => '',
+            'is_onboarding_completed' => true,
+        ]);
+
+        // 1. Self-update oleh Ortu B memakai nomor Ortu A harus gagal validasi (bukan 500 QueryException)
+        $this->actingAs($u2)
+            ->patch(route('parent.whatsapp-phone.update'), [
+                'phone_number' => '081200001111',
+            ])
+            ->assertSessionHasErrors('phone_number');
+
+        $this->assertEquals('', $p2->fresh()->phone_number);
+
+        // 2. Import CSV dengan nomor duplikat Ortu A untuk Ortu B dilewati dengan aman
+        $csvContent = "email,nomor_hp\nortu_b@example.com,081200001111\n";
+        $file = UploadedFile::fake()->createWithContent('dup.csv', $csvContent);
+
+        $this->actingAs($admin)
+            ->post(route('admin.whatsapp-logs.import-phones'), ['file' => $file])
+            ->assertRedirect(route('admin.whatsapp-logs.import-phones.form'))
+            ->assertSessionHas('success')
+            ->assertSessionHas('import_row_errors');
+
+        $this->assertEquals('', $p2->fresh()->phone_number);
+
+        // 3. sendMessage menolak nomor invalid tanpa memanggil gateway eksternal
+        Setting::updateOrCreate(['key' => 'wa_gateway_provider'], ['value' => 'fonnte']);
+        Setting::updateOrCreate(['key' => 'wa_gateway_token'], ['value' => 'token-valid']);
+        $res = app(WhatsAppNotificationService::class)->sendMessage('12345', 'Tes invalid');
+        $this->assertFalse($res['success']);
+        $this->assertDatabaseHas('whatsapp_logs', [
+            'recipient_phone' => '12345',
+            'status' => 'failed',
+        ]);
+    }
 }

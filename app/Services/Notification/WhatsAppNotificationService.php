@@ -94,7 +94,7 @@ class WhatsAppNotificationService
         $recipientName = $context['recipient_name'] ?? null;
 
         $normalizedPhone = $this->normalizePhoneNumber($phone);
-        if (!$normalizedPhone) {
+        if (!$normalizedPhone || !$this->isValidWhatsAppPhone($phone)) {
             if (!empty(trim($phone))) {
                 $this->recordLog([
                     'student_id' => $studentId,
@@ -105,7 +105,7 @@ class WhatsAppNotificationService
                     'message' => $message,
                     'provider' => 'log',
                     'status' => 'failed',
-                    'error_message' => 'Nomor WhatsApp tidak valid atau kosong.',
+                    'error_message' => 'Nomor WhatsApp tidak valid atau bukan format seluler Indonesia (628...).',
                 ]);
             }
 
@@ -517,7 +517,8 @@ class WhatsAppNotificationService
     public function sendAnnouncementBroadcast(Announcement $announcement): array
     {
         $schoolName = Setting::where('key', 'school_name')->value('value') ?? 'Sekolah';
-        $plainContent = trim(preg_replace("/\n{3,}/", "\n\n", strip_tags((string) $announcement->content)));
+        $decodedText = html_entity_decode(strip_tags((string) $announcement->content), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $plainContent = trim(preg_replace("/\n{3,}/", "\n\n", $decodedText));
 
         $message = "📢 *Pengumuman Sekolah - {$schoolName}*\n\n" .
             "*{$announcement->title}*\n\n" .

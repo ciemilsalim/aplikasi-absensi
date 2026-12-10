@@ -66,6 +66,19 @@ class ParentPhoneImport implements ToCollection, WithHeadingRow
                 continue;
             }
 
+            $duplicateExists = ParentModel::where('id', '!=', $parent->id)
+                ->where(function ($q) use ($normalizedPhone, $rawPhone) {
+                    $q->where('phone_number', $normalizedPhone)
+                        ->orWhere('phone_number', trim($rawPhone));
+                })
+                ->exists();
+
+            if ($duplicateExists) {
+                $this->skippedCount++;
+                $this->rowErrors[] = "Baris {$rowNumber}: Nomor HP '{$normalizedPhone}' sudah digunakan oleh akun orang tua lain.";
+                continue;
+            }
+
             $parent->update(['phone_number' => $normalizedPhone]);
             $this->updatedCount++;
         }
