@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Attendance;
+use App\Models\LeaveRequest;
 use App\Models\Student;
 use App\Services\Notification\WhatsAppNotificationService;
 use Carbon\Carbon;
@@ -78,6 +79,17 @@ class SendWhatsAppNotificationJob implements ShouldQueue
                     $attendance = $this->attendanceId ? Attendance::find($this->attendanceId) : null;
                     $dateObj = $this->date ? Carbon::parse($this->date) : now();
                     $waService->sendDailyAttendanceSummaryNotification($student, $attendance, $dateObj);
+                    break;
+
+                case 'leave_approved':
+                case 'leave_rejected':
+                    if ($this->attendanceId) {
+                        $leaveRequest = LeaveRequest::find($this->attendanceId);
+                        if ($leaveRequest) {
+                            $decision = $this->type === 'leave_approved' ? 'approved' : 'rejected';
+                            $waService->sendLeaveStatusNotification($student, $leaveRequest, $decision);
+                        }
+                    }
                     break;
 
                 case 'dispensation_terbit':

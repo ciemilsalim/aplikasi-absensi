@@ -194,6 +194,10 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     Route::middleware(['role:admin'])->group(function () {
         // Monitoring Log Scan Absensi
         Route::get('/scan-logs', [ScanLogController::class, 'index'])->name('scan-logs.index');
+        // Monitoring & Riwayat Notifikasi WhatsApp Orang Tua
+        Route::get('/whatsapp-logs', [\App\Http\Controllers\Admin\WhatsAppLogController::class, 'index'])->name('whatsapp-logs.index');
+        Route::post('/whatsapp-logs/{whatsappLog}/retry', [\App\Http\Controllers\Admin\WhatsAppLogController::class, 'retry'])->name('whatsapp-logs.retry');
+        Route::post('/whatsapp-logs/send-daily-now', [\App\Http\Controllers\Admin\WhatsAppLogController::class, 'sendDailyNow'])->name('whatsapp-logs.send-daily-now');
         // Pengaturan Aplikasi
         Route::get('/settings/identity', [SettingController::class, 'identity'])->name('settings.identity');
         Route::get('/settings/appearance', [SettingController::class, 'appearance'])->name('settings.appearance');

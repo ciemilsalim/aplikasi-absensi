@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\LeaveRequest;
 use App\Models\Setting;
 use App\Models\Student;
+use App\Models\WhatsAppLog;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -52,16 +53,48 @@ class WhatsAppNotificationService
             'notify_clock_out' => $settings->get('wa_notify_clock_out', 'off') === 'on',
             'notify_absent' => $settings->get('wa_notify_absent', 'off') === 'on',
             'notify_daily_summary' => $settings->get('wa_notify_daily_summary', 'off') === 'on',
+            'notify_leave' => $settings->get('wa_notify_leave', 'off') === 'on',
         ];
+    }
+
+    /**
+     * Catat riwayat pengiriman WhatsApp ke database secara aman.
+     */
+    protected function recordLog(array $data): void
+    {
+        try {
+            WhatsAppLog::create($data);
+        } catch (\Throwable $e) {
+            Log::warning('[WhatsAppLog] Gagal menyimpan log ke database: ' . $e->getMessage());
+        }
     }
 
     /**
      * Kirim notifikasi pesan teks ke nomor tujuan
      */
-    public function sendMessage(string $phone, string $message): array
+    public function sendMessage(string $phone, string $message, array $context = []): array
     {
+        $type = $context['type'] ?? 'general';
+        $studentId = $context['student_id'] ?? null;
+        $parentId = $context['parent_id'] ?? null;
+        $recipientName = $context['recipient_name'] ?? null;
+
         $normalizedPhone = $this->normalizePhoneNumber($phone);
         if (!$normalizedPhone) {
+            if (!empty(trim($phone))) {
+                $this->recordLog([
+                    'student_id' => $studentId,
+                    'parent_id' => $parentId,
+                    'type' => $type,
+                    'recipient_name' => $recipientName,
+                    'recipient_phone' => substr(trim($phone), 0, 30),
+                    'message' => $message,
+                    'provider' => 'log',
+                    'status' => 'failed',
+                    'error_message' => 'Nomor WhatsApp tidak valid atau kosong.',
+                ]);
+            }
+
             return [
                 'success' => false,
                 'message' => 'Nomor WhatsApp tidak valid atau kosong.',
@@ -76,6 +109,19 @@ class WhatsAppNotificationService
         // Mode Simulasi / Log (default jika provider 'log' atau token kosong)
         if ($provider === 'log' || (empty($token) && $provider !== 'generic')) {
             Log::info("[WhatsApp Gateway Simulasi] Ke: {$normalizedPhone} | Pesan: {$message}");
+            $this->recordLog([
+                'student_id' => $studentId,
+                'parent_id' => $parentId,
+                'type' => $type,
+                'recipient_name' => $recipientName,
+                'recipient_phone' => $normalizedPhone,
+                'message' => $message,
+                'provider' => 'log',
+                'status' => 'simulated',
+                'gateway_response' => 'Simulasi dicatat ke Laravel log.',
+                'sent_at' => now(),
+            ]);
+
             return [
                 'success' => true,
                 'provider' => 'log',
@@ -85,6 +131,8 @@ class WhatsAppNotificationService
         }
 
         try {
+            $result = null;
+
             if ($provider === 'fonnte') {
                 $endpoint = !empty($customUrl) ? $customUrl : 'https://api.fonnte.com/send';
                 $response = Http::timeout(8)
@@ -95,15 +143,13 @@ class WhatsAppNotificationService
                     ]);
 
                 $isOk = $response->successful();
-                return [
+                $result = [
                     'success' => $isOk,
                     'provider' => 'fonnte',
                     'status_code' => $response->status(),
                     'response' => $response->json() ?? $response->body(),
                 ];
-            }
-
-            if ($provider === 'wablas') {
+            } elseif ($provider === 'wablas') {
                 $endpoint = !empty($customUrl) ? $customUrl : 'https://phone.wablas.com/api/send-message';
                 $response = Http::timeout(8)
                     ->withHeaders(['Authorization' => $token])
@@ -113,16 +159,26 @@ class WhatsAppNotificationService
                     ]);
 
                 $isOk = $response->successful();
-                return [
+                $result = [
                     'success' => $isOk,
                     'provider' => 'wablas',
                     'status_code' => $response->status(),
                     'response' => $response->json() ?? $response->body(),
                 ];
-            }
-
-            if ($provider === 'generic') {
+            } elseif ($provider === 'generic') {
                 if (empty($customUrl)) {
+                    $this->recordLog([
+                        'student_id' => $studentId,
+                        'parent_id' => $parentId,
+                        'type' => $type,
+                        'recipient_name' => $recipientName,
+                        'recipient_phone' => $normalizedPhone,
+                        'message' => $message,
+                        'provider' => 'generic',
+                        'status' => 'failed',
+                        'error_message' => 'URL Endpoint Webhook Generic belum dikonfigurasi.',
+                    ]);
+
                     return [
                         'success' => false,
                         'message' => 'URL Endpoint Webhook Generic belum dikonfigurasi.',
@@ -141,20 +197,65 @@ class WhatsAppNotificationService
                 ]);
 
                 $isOk = $response->successful();
-                return [
+                $result = [
                     'success' => $isOk,
                     'provider' => 'generic',
                     'status_code' => $response->status(),
                     'response' => $response->json() ?? $response->body(),
                 ];
+            } else {
+                $this->recordLog([
+                    'student_id' => $studentId,
+                    'parent_id' => $parentId,
+                    'type' => $type,
+                    'recipient_name' => $recipientName,
+                    'recipient_phone' => $normalizedPhone,
+                    'message' => $message,
+                    'provider' => $provider,
+                    'status' => 'failed',
+                    'error_message' => "Provider WhatsApp '{$provider}' tidak didukung.",
+                ]);
+
+                return [
+                    'success' => false,
+                    'message' => "Provider WhatsApp '{$provider}' tidak didukung.",
+                ];
             }
 
-            return [
-                'success' => false,
-                'message' => "Provider WhatsApp '{$provider}' tidak didukung.",
-            ];
+            $encodedResponse = is_string($result['response'])
+                ? $result['response']
+                : json_encode($result['response'], JSON_UNESCAPED_UNICODE);
+
+            $this->recordLog([
+                'student_id' => $studentId,
+                'parent_id' => $parentId,
+                'type' => $type,
+                'recipient_name' => $recipientName,
+                'recipient_phone' => $normalizedPhone,
+                'message' => $message,
+                'provider' => $provider,
+                'status' => $result['success'] ? 'sent' : 'failed',
+                'http_status' => $result['status_code'] ?? null,
+                'gateway_response' => $encodedResponse ? mb_substr($encodedResponse, 0, 2000) : null,
+                'error_message' => $result['success'] ? null : "HTTP {$result['status_code']}",
+                'sent_at' => $result['success'] ? now() : null,
+            ]);
+
+            return $result;
         } catch (\Exception $e) {
             Log::error("[WhatsApp Gateway Error] Gagal mengirim pesan ke {$normalizedPhone}: " . $e->getMessage());
+            $this->recordLog([
+                'student_id' => $studentId,
+                'parent_id' => $parentId,
+                'type' => $type,
+                'recipient_name' => $recipientName,
+                'recipient_phone' => $normalizedPhone,
+                'message' => $message,
+                'provider' => $provider,
+                'status' => 'failed',
+                'error_message' => $e->getMessage(),
+            ]);
+
             return [
                 'success' => false,
                 'message' => 'Gagal menghubungi WhatsApp Gateway: ' . $e->getMessage(),
@@ -165,14 +266,19 @@ class WhatsAppNotificationService
     /**
      * Kirim notifikasi WhatsApp ke seluruh wali murid yang terhubung dengan siswa
      */
-    public function sendToStudentParents(Student $student, string $message): array
+    public function sendToStudentParents(Student $student, string $message, string $type = 'general'): array
     {
         $student->loadMissing('parents');
         $results = [];
 
         foreach ($student->parents as $parent) {
             if (!empty($parent->phone_number)) {
-                $res = $this->sendMessage($parent->phone_number, $message);
+                $res = $this->sendMessage($parent->phone_number, $message, [
+                    'student_id' => $student->id,
+                    'parent_id' => $parent->id,
+                    'recipient_name' => $parent->name,
+                    'type' => $type,
+                ]);
                 $results[] = [
                     'parent_id' => $parent->id,
                     'parent_name' => $parent->name,
@@ -208,7 +314,7 @@ class WhatsAppNotificationService
             "• *Status:* {$statusLabel}\n\n" .
             "Telah hadir dan melakukan presensi di sekolah hari ini. Terima kasih.";
 
-        return $this->sendToStudentParents($student, $message);
+        return $this->sendToStudentParents($student, $message, 'clock_in');
     }
 
     /**
@@ -232,7 +338,7 @@ class WhatsAppNotificationService
             "• *Waktu Pulang:* {$time} WITA\n\n" .
             "Telah selesai mengikuti kegiatan belajar dan melakukan presensi pulang sekolah. Terima kasih.";
 
-        return $this->sendToStudentParents($student, $message);
+        return $this->sendToStudentParents($student, $message, 'clock_out');
     }
 
     /**
@@ -257,7 +363,7 @@ class WhatsAppNotificationService
             "*Belum tercatat kehadirannya* di sekolah tanpa surat keterangan (Alpa).\n\n" .
             "Mohon segera mengonfirmasi status kehadiran ananda kepada wali kelas atau melalui aplikasi SIASEK. Terima kasih.";
 
-        return $this->sendToStudentParents($student, $message);
+        return $this->sendToStudentParents($student, $message, 'absent');
     }
 
     /**
@@ -333,7 +439,48 @@ class WhatsAppNotificationService
             $timeLine .
             "\nTerima kasih atas perhatian dan kerja sama Bapak/Ibu.";
 
-        return $this->sendToStudentParents($student, $message);
+        return $this->sendToStudentParents($student, $message, 'daily_summary');
+    }
+
+    /**
+     * Format & kirim notifikasi status pengajuan izin/sakit ke orang tua
+     */
+    public function sendLeaveStatusNotification(Student $student, LeaveRequest $leaveRequest, string $decision): array
+    {
+        $config = $this->getConfig();
+        if (!$config['notify_leave']) {
+            return ['status' => 'skipped', 'reason' => 'Notifikasi WA status izin/sakit dinonaktifkan.'];
+        }
+
+        $schoolName = Setting::where('key', 'school_name')->value('value') ?? 'Sekolah';
+        $leaveTypeLabel = $leaveRequest->type === 'sakit' ? 'Sakit' : 'Izin';
+        $startFormatted = Carbon::parse($leaveRequest->start_date)->translatedFormat('d M Y');
+        $endFormatted = Carbon::parse($leaveRequest->end_date)->translatedFormat('d M Y');
+        $dateRange = $startFormatted === $endFormatted ? $startFormatted : "{$startFormatted} - {$endFormatted}";
+
+        if ($decision === 'approved') {
+            $message = "✅ *Pengajuan {$leaveTypeLabel} Disetujui - {$schoolName}*\n\n" .
+                "Yth. Orang Tua / Wali Murid,\n" .
+                "Pengajuan {$leaveTypeLabel} untuk ananda:\n" .
+                "• *Nama:* {$student->name}\n" .
+                "• *NIS:* {$student->nis}\n" .
+                "• *Tanggal:* {$dateRange}\n\n" .
+                "Telah *DISETUJUI* dan disinkronkan ke data presensi sekolah. Terima kasih.";
+            $type = 'leave_approved';
+        } else {
+            $reason = $leaveRequest->rejection_reason ?: 'Tidak memenuhi ketentuan.';
+            $message = "❌ *Pengajuan {$leaveTypeLabel} Ditolak - {$schoolName}*\n\n" .
+                "Yth. Orang Tua / Wali Murid,\n" .
+                "Pengajuan {$leaveTypeLabel} untuk ananda:\n" .
+                "• *Nama:* {$student->name}\n" .
+                "• *NIS:* {$student->nis}\n" .
+                "• *Tanggal:* {$dateRange}\n" .
+                "• *Alasan Penolakan:* {$reason}\n\n" .
+                "Silakan hubungi wali kelas atau tata usaha untuk informasi lebih lanjut. Terima kasih.";
+            $type = 'leave_rejected';
+        }
+
+        return $this->sendToStudentParents($student, $message, $type);
     }
 
     /**
@@ -347,6 +494,6 @@ class WhatsAppNotificationService
             "Waktu Uji: " . now()->format('d/m/Y H:i:s') . "\n" .
             "Status: Koneksi Berhasil!";
 
-        return $this->sendMessage($targetPhone, $testMessage);
+        return $this->sendMessage($targetPhone, $testMessage, ['type' => 'test']);
     }
 }

@@ -11,14 +11,21 @@
 
             <div class="bg-white dark:bg-slate-800 shadow-sm sm:rounded-2xl border border-slate-200/80 dark:border-slate-700/80 overflow-hidden">
                 <div class="p-6 border-b border-slate-200/80 dark:border-slate-700">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
-                            <span class="material-icons text-xl">chat</span>
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+                                <span class="material-icons text-xl">chat</span>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900 dark:text-white">Gateway WhatsApp & Notifikasi Wali Murid</h3>
+                                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Hubungkan gateway WhatsApp untuk mengirim notifikasi kehadiran otomatis ke nomor orang tua siswa.</p>
+                            </div>
                         </div>
-                        <div>
-                            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Gateway WhatsApp & Notifikasi Wali Murid</h3>
-                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Hubungkan gateway WhatsApp untuk mengirim notifikasi kehadiran otomatis ke nomor orang tua siswa.</p>
-                        </div>
+                        <a href="{{ route('admin.whatsapp-logs.index') }}"
+                            class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-bold transition whitespace-nowrap">
+                            <span class="material-icons text-sm">history</span>
+                            <span>Log Pengiriman WA</span>
+                        </a>
                     </div>
                 </div>
 
@@ -110,6 +117,20 @@
                             <div class="relative shrink-0">
                                 <input type="checkbox" id="wa_notify_daily_summary" name="wa_notify_daily_summary" class="sr-only peer"
                                     {{ ($settings['wa_notify_daily_summary'] ?? 'off') === 'on' ? 'checked' : '' }}>
+                                <div class="block bg-slate-300 dark:bg-slate-700 peer-checked:bg-emerald-600 w-12 h-7 rounded-full transition"></div>
+                                <div class="absolute left-1 top-1 bg-white w-5 h-5 rounded-full transition-transform peer-checked:translate-x-5 shadow"></div>
+                            </div>
+                        </label>
+
+                        {{-- Toggle Leave Request Approval/Rejection --}}
+                        <label for="wa_notify_leave" class="flex items-center justify-between cursor-pointer p-3.5 rounded-xl bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                            <div class="pr-4">
+                                <p class="text-sm font-semibold text-slate-900 dark:text-slate-200">Notifikasi Status Pengajuan Izin / Sakit</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Kirim pesan WhatsApp ke orang tua ketika pengajuan izin atau sakit siswa disetujui atau ditolak oleh admin.</p>
+                            </div>
+                            <div class="relative shrink-0">
+                                <input type="checkbox" id="wa_notify_leave" name="wa_notify_leave" class="sr-only peer"
+                                    {{ ($settings['wa_notify_leave'] ?? 'off') === 'on' ? 'checked' : '' }}>
                                 <div class="block bg-slate-300 dark:bg-slate-700 peer-checked:bg-emerald-600 w-12 h-7 rounded-full transition"></div>
                                 <div class="absolute left-1 top-1 bg-white w-5 h-5 rounded-full transition-transform peer-checked:translate-x-5 shadow"></div>
                             </div>

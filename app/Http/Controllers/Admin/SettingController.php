@@ -130,6 +130,7 @@ class SettingController extends Controller
             $settingsToUpdate['wa_notify_clock_out'] = $request->has('wa_notify_clock_out') ? 'on' : 'off';
             $settingsToUpdate['wa_notify_absent'] = $request->has('wa_notify_absent') ? 'on' : 'off';
             $settingsToUpdate['wa_notify_daily_summary'] = $request->has('wa_notify_daily_summary') ? 'on' : 'off';
+            $settingsToUpdate['wa_notify_leave'] = $request->has('wa_notify_leave') ? 'on' : 'off';
         }
 
         // Jalankan validasi

@@ -9,6 +9,7 @@ use App\Models\LeaveRequest;
 use App\Models\Schedule;
 use App\Models\SchoolClass;
 use App\Models\Semester;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Models\SubjectAttendance;
 use Carbon\CarbonPeriod;
@@ -252,6 +253,10 @@ class AdminLeaveRequestService
 
         $this->syncAttendancesForLeave($leaveRequest);
 
+        if (Setting::where('key', 'wa_notify_leave')->value('value') === 'on') {
+            \App\Jobs\SendWhatsAppNotificationJob::dispatch('leave_approved', $leaveRequest->student_id, $leaveRequest->id);
+        }
+
         return true;
     }
 
@@ -268,6 +273,10 @@ class AdminLeaveRequestService
         $leaveRequest->approved_by = $approverId;
         $leaveRequest->rejection_reason = $rejectionReason;
         $leaveRequest->save();
+
+        if (Setting::where('key', 'wa_notify_leave')->value('value') === 'on') {
+            \App\Jobs\SendWhatsAppNotificationJob::dispatch('leave_rejected', $leaveRequest->student_id, $leaveRequest->id);
+        }
 
         return true;
     }
