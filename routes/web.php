@@ -117,6 +117,15 @@ Route::middleware(['auth', 'scanner.access'])->group(function () {
     // Baru: Menyimpan pola wajah (descriptor) siswa dari scanner
     Route::post('/attendance/save-student-descriptor', [AttendanceController::class, 'saveStudentDescriptor'])->name('attendance.save_descriptor');
 
+    // Baru: Pemindai & Registrasi Sidik Jari Siswa (WebAuthn & Reader USB)
+    Route::prefix('attendance/fingerprint')->name('attendance.fingerprint.')->group(function () {
+        Route::get('/students', [\App\Http\Controllers\FingerprintAttendanceController::class, 'students'])->name('students');
+        Route::post('/challenge', [\App\Http\Controllers\FingerprintAttendanceController::class, 'challenge'])->name('challenge');
+        Route::post('/register', [\App\Http\Controllers\FingerprintAttendanceController::class, 'register'])->name('register');
+        Route::post('/scan', [\App\Http\Controllers\FingerprintAttendanceController::class, 'scan'])->name('scan');
+        Route::delete('/{fingerprint}', [\App\Http\Controllers\FingerprintAttendanceController::class, 'destroy'])->name('destroy');
+    });
+
     // Rute Pemindai Izin Keluar/Kembali Siswa (Hanya untuk Satpam, Guru, Operator, Admin)
     Route::get('/permit-scanner', [\App\Http\Controllers\PermitController::class, 'showScanner'])->name('permit.scanner');
     Route::post('/permit-scanner/store', [\App\Http\Controllers\PermitController::class, 'storePermit'])->name('permit.store');

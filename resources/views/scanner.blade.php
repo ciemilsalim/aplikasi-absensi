@@ -125,14 +125,21 @@
                         </button>
 
                         <button id="use-face-button"
-                            class="group sm:col-span-2 flex flex-row items-center justify-center gap-4 p-5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white shadow-lg shadow-emerald-600/25 transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-left">
-                            <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                            class="group flex flex-col items-center justify-center p-5 rounded-2xl bg-gradient-to-b from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white shadow-lg shadow-emerald-600/25 transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-center">
+                            <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
                                 <span class="material-icons text-2xl">face</span>
                             </div>
-                            <div>
-                                <span class="font-extrabold text-sm tracking-tight block">Pindai dengan Wajah (Face Recognition)</span>
-                                <span class="text-[11px] text-emerald-100 opacity-90 block">Deteksi kehadiran otomatis menggunakan kamera & AI</span>
+                            <span class="font-extrabold text-sm tracking-tight">Pindai Wajah (Face AI)</span>
+                            <span class="text-[11px] text-emerald-100 mt-0.5 opacity-90">Kamera & deteksi wajah otomatis</span>
+                        </button>
+
+                        <button id="use-fingerprint-button"
+                            class="group flex flex-col items-center justify-center p-5 rounded-2xl bg-gradient-to-b from-violet-600 to-purple-700 hover:from-violet-500 hover:to-purple-600 text-white shadow-lg shadow-violet-600/25 transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-center">
+                            <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
+                                <span class="material-icons text-2xl">fingerprint</span>
                             </div>
+                            <span class="font-extrabold text-sm tracking-tight">Pindai Sidik Jari</span>
+                            <span class="text-[11px] text-violet-100 mt-0.5 opacity-90">Sensor jari perangkat atau USB reader</span>
                         </button>
                     </div>
                 </div>
@@ -214,6 +221,122 @@
                     </div>
                 </div>
 
+                <!-- 5. Fingerprint Scanner View -->
+                <div id="fingerprint-scanner" class="hidden text-left">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-slate-200 dark:border-slate-800">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-violet-500/15 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+                                <span class="material-icons text-xl">fingerprint</span>
+                            </div>
+                            <div class="min-w-0">
+                                <h2 class="text-base font-extrabold text-slate-900 dark:text-white leading-tight">Pemindai Sidik Jari Siswa</h2>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">Sensor Biometrik Perangkat (WebAuthn) & USB Reader</p>
+                            </div>
+                        </div>
+                        <div class="inline-flex self-start sm:self-auto rounded-xl bg-slate-100 dark:bg-slate-800 p-1 shrink-0">
+                            <button type="button" id="fp-tab-scan"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-violet-600 dark:text-violet-400 shadow-2xs transition-all">
+                                Pindai
+                            </button>
+                            <button type="button" id="fp-tab-enroll"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all">
+                                Daftarkan Jari
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tab Pindai Sidik Jari -->
+                    <div id="fp-panel-scan" class="space-y-4">
+                        <div class="p-5 rounded-2xl bg-gradient-to-br from-violet-50 to-purple-50 dark:from-violet-950/30 dark:to-purple-950/30 border border-violet-200/80 dark:border-violet-800/60 text-center">
+                            <button type="button" id="fp-webauthn-scan-btn"
+                                class="mx-auto w-24 h-24 rounded-full bg-gradient-to-b from-violet-600 to-purple-700 hover:from-violet-500 hover:to-purple-600 text-white shadow-xl shadow-violet-600/30 flex items-center justify-center transition-all transform hover:scale-105 active:scale-95 cursor-pointer">
+                                <span class="material-icons text-5xl">fingerprint</span>
+                            </button>
+                            <p class="mt-3 text-sm font-extrabold text-slate-900 dark:text-white">Ketuk Ikon untuk Pindai Sidik Jari</p>
+                            <p id="fp-scan-status" class="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                                Gunakan sensor sidik jari HP/laptop (Windows Hello / Touch ID / Android Biometric).
+                            </p>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800">
+                            <label for="fp-hardware-code-input" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                                Atau Gunakan Alat USB Fingerprint Reader / Kode Template:
+                            </label>
+                            <form id="fp-hardware-scan-form" class="flex flex-col sm:flex-row gap-2">
+                                <input id="fp-hardware-code-input" type="text"
+                                    class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white placeholder-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
+                                    placeholder="Tempelkan jari pada alat USB / masukkan kode..." autocomplete="off">
+                                <button type="submit"
+                                    class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition-colors shrink-0">
+                                    Kirim
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Tab Pendaftaran Sidik Jari Siswa -->
+                    <div id="fp-panel-enroll" class="hidden space-y-3.5">
+                        <div>
+                            <label for="fp-student-search" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Cari Siswa</label>
+                            <input id="fp-student-search" type="text"
+                                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
+                                placeholder="Ketik nama atau NIS siswa...">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="min-w-0">
+                                <label for="fp-student-select" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Pilih Siswa</label>
+                                <select id="fp-student-select"
+                                    class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:border-violet-500">
+                                    <option value="">Memuat daftar siswa...</option>
+                                </select>
+                            </div>
+                            <div class="min-w-0">
+                                <label for="fp-finger-label" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Jari yang Didaftarkan</label>
+                                <select id="fp-finger-label"
+                                    class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:border-violet-500">
+                                    <option value="telunjuk_kanan">Telunjuk Kanan</option>
+                                    <option value="jempol_kanan">Jempol Kanan</option>
+                                    <option value="tengah_kanan">Jari Tengah Kanan</option>
+                                    <option value="telunjuk_kiri">Telunjuk Kiri</option>
+                                    <option value="jempol_kiri">Jempol Kiri</option>
+                                    <option value="tengah_kiri">Jari Tengah Kiri</option>
+                                    <option value="manis_kanan">Jari Manis Kanan</option>
+                                    <option value="kelingking_kanan">Kelingking Kanan</option>
+                                    <option value="manis_kiri">Jari Manis Kiri</option>
+                                    <option value="kelingking_kiri">Kelingking Kiri</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button type="button" id="fp-enroll-webauthn-btn"
+                                class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold transition-colors shadow-sm">
+                                <span class="material-icons text-base">fingerprint</span>
+                                <span>Daftar via Sensor Perangkat</span>
+                            </button>
+                            <div class="flex gap-1.5 min-w-0">
+                                <input id="fp-enroll-hardware-code" type="text"
+                                    class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white placeholder-slate-400"
+                                    placeholder="Kode USB reader...">
+                                <button type="button" id="fp-enroll-hardware-btn"
+                                    class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors shrink-0">
+                                    Simpan
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="fp-enroll-feedback" class="hidden text-xs font-semibold px-3 py-2 rounded-xl"></div>
+
+                        <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+                            <p class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Sidik Jari Terdaftar untuk Siswa Ini:</p>
+                            <div id="fp-registered-list" class="space-y-1.5 max-h-36 overflow-y-auto text-xs text-slate-500 dark:text-slate-400">
+                                Pilih siswa untuk melihat sidik jari terdaftar.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="reader-error" class="text-rose-500 text-xs font-bold mt-4 text-center hidden"></div>
                 
                 <button id="back-to-choice" 
@@ -289,10 +412,12 @@
             const cameraScannerDiv = document.getElementById('camera-scanner');
             const manualScannerDiv = document.getElementById('manual-scanner');
             const faceScannerDiv = document.getElementById('face-scanner'); // NEW
+            const fingerprintScannerDiv = document.getElementById('fingerprint-scanner');
 
             const useCameraButton = document.getElementById('use-camera-button');
             const useManualButton = document.getElementById('use-manual-button');
             const useFaceButton = document.getElementById('use-face-button'); // NEW
+            const useFingerprintButton = document.getElementById('use-fingerprint-button');
             const backButton = document.getElementById('back-to-choice');
             const manualInput = document.getElementById('manual_input_id');
 
@@ -362,6 +487,9 @@
                 } else if (type === 'face') {
                     faceScannerDiv.classList.remove('hidden');
                     startFaceScanFlow();
+                } else if (type === 'fingerprint') {
+                    fingerprintScannerDiv.classList.remove('hidden');
+                    initFingerprintPanel();
                 } else {
                     manualScannerDiv.classList.remove('hidden');
                     manualInput.focus();
@@ -389,6 +517,7 @@
                 cameraScannerDiv.classList.add('hidden');
                 manualScannerDiv.classList.add('hidden');
                 faceScannerDiv.classList.add('hidden'); // NEW
+                fingerprintScannerDiv.classList.add('hidden');
                 scannerChoiceDiv.classList.remove('hidden');
                 backButton.classList.add('hidden');
                 readerError.classList.add('hidden');
@@ -849,7 +978,7 @@
                         playSound('warning');
                         break;
                     case 'not_found':
-                        data.message = 'ID Siswa tidak ditemukan di database.';
+                        data.message = data.message || 'ID Siswa tidak ditemukan di database.';
                     case 'on_leave':
                     case 'location_error':
                     default:
@@ -902,6 +1031,8 @@
                     } else if (!faceScannerDiv.classList.contains('hidden')) {
                         // Resume logic handled by interval automatically if video is playing
                         // Buffer cooldown handled by lastScanTime
+                    } else if (!fingerprintScannerDiv.classList.contains('hidden') && !fpPanelScan.classList.contains('hidden')) {
+                        fpHardwareInput.focus();
                     }
                 }, 300);
             }
@@ -940,6 +1071,375 @@
 
             // === FACE RECOGNITION LOGIC ===
             useFaceButton.addEventListener('click', () => showScannerView('face'));
+
+            // === FINGERPRINT SCANNER & ENROLLMENT LOGIC ===
+            useFingerprintButton.addEventListener('click', () => showScannerView('fingerprint'));
+
+            const fpTabScan = document.getElementById('fp-tab-scan');
+            const fpTabEnroll = document.getElementById('fp-tab-enroll');
+            const fpPanelScan = document.getElementById('fp-panel-scan');
+            const fpPanelEnroll = document.getElementById('fp-panel-enroll');
+            const fpScanStatus = document.getElementById('fp-scan-status');
+            const fpWebAuthnScanBtn = document.getElementById('fp-webauthn-scan-btn');
+            const fpHardwareForm = document.getElementById('fp-hardware-scan-form');
+            const fpHardwareInput = document.getElementById('fp-hardware-code-input');
+            const fpStudentSearch = document.getElementById('fp-student-search');
+            const fpStudentSelect = document.getElementById('fp-student-select');
+            const fpFingerLabel = document.getElementById('fp-finger-label');
+            const fpEnrollWebAuthnBtn = document.getElementById('fp-enroll-webauthn-btn');
+            const fpEnrollHardwareCode = document.getElementById('fp-enroll-hardware-code');
+            const fpEnrollHardwareBtn = document.getElementById('fp-enroll-hardware-btn');
+            const fpEnrollFeedback = document.getElementById('fp-enroll-feedback');
+            const fpRegisteredList = document.getElementById('fp-registered-list');
+
+            let fpStudentsCache = [];
+
+            function bufferToBase64Url(buffer) {
+                const bytes = new Uint8Array(buffer);
+                let binary = '';
+                for (let i = 0; i < bytes.byteLength; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                }
+                return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            }
+
+            function base64UrlToBuffer(base64url) {
+                const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
+                const padLen = (4 - (base64.length % 4)) % 4;
+                const padded = base64 + '='.repeat(padLen);
+                const binary = atob(padded);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                return bytes.buffer;
+            }
+
+            function switchFpTab(tab) {
+                const isScan = tab === 'scan';
+                fpPanelScan.classList.toggle('hidden', !isScan);
+                fpPanelEnroll.classList.toggle('hidden', isScan);
+                fpTabScan.className = isScan
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-violet-600 dark:text-violet-400 shadow-2xs transition-all'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+                fpTabEnroll.className = !isScan
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-violet-600 dark:text-violet-400 shadow-2xs transition-all'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+
+                if (isScan) {
+                    setTimeout(() => fpHardwareInput?.focus(), 100);
+                } else {
+                    loadFingerprintStudents(fpStudentSearch.value.trim());
+                }
+            }
+
+            fpTabScan.addEventListener('click', () => switchFpTab('scan'));
+            fpTabEnroll.addEventListener('click', () => switchFpTab('enroll'));
+
+            function initFingerprintPanel() {
+                switchFpTab('scan');
+                if (!userCoordinates && navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            userCoordinates = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+                        },
+                        () => {}
+                    );
+                }
+            }
+
+            function getCurrentCoordsSafe() {
+                return new Promise((resolve) => {
+                    if (userCoordinates) return resolve(userCoordinates);
+                    if (!navigator.geolocation) return resolve({ latitude: 0, longitude: 0 });
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            userCoordinates = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+                            resolve(userCoordinates);
+                        },
+                        () => resolve({ latitude: 0, longitude: 0 }),
+                        { timeout: 5000 }
+                    );
+                });
+            }
+
+            function showFpEnrollFeedback(message, isError = false) {
+                fpEnrollFeedback.textContent = message;
+                fpEnrollFeedback.className = isError
+                    ? 'text-xs font-semibold px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                    : 'text-xs font-semibold px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800';
+                fpEnrollFeedback.classList.remove('hidden');
+            }
+
+            function escapeHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            async function submitFingerprintScan(payload) {
+                try {
+                    const coords = await getCurrentCoordsSafe();
+                    const deviceName = await resolveClientDeviceName();
+                    const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+                    const response = await fetch("{{ route('attendance.fingerprint.scan') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrf,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            ...payload,
+                            latitude: coords.latitude,
+                            longitude: coords.longitude,
+                            scanned_at: new Date().toISOString(),
+                            device_name: deviceName
+                        })
+                    });
+
+                    let body = {};
+                    try {
+                        body = await response.json();
+                    } catch (_) {
+                        body = { status: 'error', message: 'Respon server tidak valid.' };
+                    }
+
+                    if (response.status >= 500) {
+                        showModal({ status: 'error', message: body.message || 'Terjadi gangguan pada server saat memproses sidik jari.' });
+                        return;
+                    }
+                    if (response.status === 403) body.status = body.status || 'location_error';
+                    if (response.status === 409) body.status = body.status || 'completed';
+                    if (response.status === 404) body.status = 'not_found';
+                    showModal(body);
+                } catch (err) {
+                    console.warn('Fingerprint scan network error:', err);
+                    showModal({ status: 'error', message: 'Gagal terhubung ke server. Periksa koneksi jaringan Anda.' });
+                }
+            }
+
+            fpWebAuthnScanBtn.addEventListener('click', async () => {
+                if (!window.PublicKeyCredential || !navigator.credentials) {
+                    fpScanStatus.textContent = 'Browser/perangkat ini tidak mendukung WebAuthn. Gunakan input USB reader di bawah.';
+                    return;
+                }
+
+                try {
+                    fpScanStatus.textContent = 'Menyiapkan sensor sidik jari...';
+                    const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                    const challengeRes = await fetch("{{ route('attendance.fingerprint.challenge') }}", {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                    });
+                    const challengeData = await challengeRes.json();
+
+                    if (!challengeData.allow_credentials || challengeData.allow_credentials.length === 0) {
+                        fpScanStatus.textContent = 'Belum ada sidik jari siswa yang terdaftar. Silakan buka tab "Daftarkan Jari".';
+                        return;
+                    }
+
+                    fpScanStatus.textContent = 'Tempelkan jari Anda pada sensor perangkat...';
+                    const assertion = await navigator.credentials.get({
+                        publicKey: {
+                            challenge: base64UrlToBuffer(challengeData.challenge),
+                            rpId: challengeData.rp_id,
+                            allowCredentials: challengeData.allow_credentials.map(id => ({
+                                type: 'public-key',
+                                id: base64UrlToBuffer(id)
+                            })),
+                            userVerification: 'required',
+                            timeout: 60000
+                        }
+                    });
+
+                    await submitFingerprintScan({
+                        mode: 'webauthn',
+                        credential_id: bufferToBase64Url(assertion.rawId),
+                        client_data_json: bufferToBase64Url(assertion.response.clientDataJSON)
+                    });
+                    fpScanStatus.textContent = 'Pemindaian selesai. Siap untuk siswa berikutnya.';
+                } catch (err) {
+                    console.warn('WebAuthn scan error:', err);
+                    fpScanStatus.textContent = 'Pemindaian dibatalkan atau gagal: ' + (err.message || 'Coba lagi.');
+                }
+            });
+
+            fpHardwareForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const code = fpHardwareInput.value.trim();
+                if (!code) return;
+                fpHardwareInput.value = '';
+                await submitFingerprintScan({
+                    mode: 'hardware_code',
+                    fingerprint_code: code
+                });
+            });
+
+            async function loadFingerprintStudents(query = '') {
+                const url = new URL("{{ route('attendance.fingerprint.students') }}", window.location.origin);
+                if (query) url.searchParams.set('q', query);
+
+                const res = await fetch(url.toString(), { headers: { 'Accept': 'application/json' } });
+                const data = await res.json();
+                fpStudentsCache = data.students || [];
+
+                const prevValue = fpStudentSelect.value;
+                fpStudentSelect.innerHTML = fpStudentsCache.length
+                    ? fpStudentsCache.map(s => `<option value="${escapeHtml(s.unique_id)}">${escapeHtml(s.name)} (${escapeHtml(s.nis)}) — ${escapeHtml(s.class_name)}</option>`).join('')
+                    : '<option value="">Tidak ada siswa ditemukan</option>';
+
+                if (prevValue && fpStudentsCache.some(s => s.unique_id === prevValue)) {
+                    fpStudentSelect.value = prevValue;
+                }
+                renderSelectedStudentFingerprints();
+            }
+
+            function renderSelectedStudentFingerprints() {
+                const student = fpStudentsCache.find(s => s.unique_id === fpStudentSelect.value);
+                if (!student) {
+                    fpRegisteredList.textContent = 'Pilih siswa untuk melihat sidik jari terdaftar.';
+                    return;
+                }
+
+                if (!student.fingerprints || student.fingerprints.length === 0) {
+                    fpRegisteredList.innerHTML = '<p class="text-slate-400 italic">Belum ada sidik jari terdaftar untuk siswa ini.</p>';
+                    return;
+                }
+
+                fpRegisteredList.innerHTML = student.fingerprints.map(fp => `
+                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-800">
+                        <div class="min-w-0">
+                            <span class="font-bold text-slate-800 dark:text-slate-200">${escapeHtml(fp.finger_label_text)}</span>
+                            <span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300 font-bold">
+                                ${fp.mode === 'webauthn' ? 'Sensor Perangkat' : 'USB Reader'}
+                            </span>
+                        </div>
+                        <button type="button" data-fp-delete="${escapeHtml(fp.id)}"
+                            class="text-rose-600 hover:text-rose-700 dark:text-rose-400 font-bold text-[11px] px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 shrink-0">
+                            Hapus
+                        </button>
+                    </div>
+                `).join('');
+
+                fpRegisteredList.querySelectorAll('[data-fp-delete]').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const id = btn.getAttribute('data-fp-delete');
+                        const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                        const delRes = await fetch(`/attendance/fingerprint/${id}`, {
+                            method: 'DELETE',
+                            headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                        });
+                        if (delRes.ok) {
+                            showFpEnrollFeedback('Data sidik jari berhasil dihapus.');
+                            await loadFingerprintStudents(fpStudentSearch.value.trim());
+                        }
+                    });
+                });
+            }
+
+            let fpSearchTimer = null;
+            fpStudentSearch.addEventListener('input', () => {
+                clearTimeout(fpSearchTimer);
+                fpSearchTimer = setTimeout(() => loadFingerprintStudents(fpStudentSearch.value.trim()), 250);
+            });
+            fpStudentSelect.addEventListener('change', renderSelectedStudentFingerprints);
+
+            fpEnrollWebAuthnBtn.addEventListener('click', async () => {
+                const student = fpStudentsCache.find(s => s.unique_id === fpStudentSelect.value);
+                if (!student) return showFpEnrollFeedback('Pilih siswa terlebih dahulu.', true);
+                if (!window.PublicKeyCredential || !navigator.credentials) {
+                    return showFpEnrollFeedback('Browser tidak mendukung WebAuthn. Gunakan input Kode USB reader.', true);
+                }
+
+                try {
+                    const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                    const challengeRes = await fetch("{{ route('attendance.fingerprint.challenge') }}", {
+                        method: 'POST',
+                        headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                    });
+                    const challengeData = await challengeRes.json();
+
+                    const userIdBytes = new TextEncoder().encode(student.unique_id.slice(0, 32));
+                    const credential = await navigator.credentials.create({
+                        publicKey: {
+                            challenge: base64UrlToBuffer(challengeData.challenge),
+                            rp: { name: challengeData.rp_name || 'SIASEK Absensi', id: challengeData.rp_id },
+                            user: {
+                                id: userIdBytes,
+                                name: `${student.nis}@siswa`,
+                                displayName: student.name
+                            },
+                            pubKeyCredParams: [
+                                { type: 'public-key', alg: -7 },
+                                { type: 'public-key', alg: -257 }
+                            ],
+                            authenticatorSelection: {
+                                authenticatorAttachment: 'platform',
+                                userVerification: 'required'
+                            },
+                            timeout: 60000
+                        }
+                    });
+
+                    const regRes = await fetch("{{ route('attendance.fingerprint.register') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrf,
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            student_unique_id: student.unique_id,
+                            finger_label: fpFingerLabel.value,
+                            mode: 'webauthn',
+                            credential_id: bufferToBase64Url(credential.rawId),
+                            client_data_json: bufferToBase64Url(credential.response.clientDataJSON),
+                            device_label: await resolveClientDeviceName()
+                        })
+                    });
+
+                    const regData = await regRes.json();
+                    showFpEnrollFeedback(regData.message || 'Berhasil didaftarkan.', !regRes.ok);
+                    if (regRes.ok) await loadFingerprintStudents(fpStudentSearch.value.trim());
+                } catch (err) {
+                    showFpEnrollFeedback('Gagal mendaftarkan sidik jari: ' + (err.message || 'Dibatalkan.'), true);
+                }
+            });
+
+            fpEnrollHardwareBtn.addEventListener('click', async () => {
+                const student = fpStudentsCache.find(s => s.unique_id === fpStudentSelect.value);
+                const code = fpEnrollHardwareCode.value.trim();
+                if (!student) return showFpEnrollFeedback('Pilih siswa terlebih dahulu.', true);
+                if (!code || code.length < 4) return showFpEnrollFeedback('Masukkan kode template sidik jari minimal 4 karakter.', true);
+
+                const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                const regRes = await fetch("{{ route('attendance.fingerprint.register') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrf,
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        student_unique_id: student.unique_id,
+                        finger_label: fpFingerLabel.value,
+                        mode: 'hardware_code',
+                        fingerprint_code: code,
+                        device_label: await resolveClientDeviceName()
+                    })
+                });
+                const regData = await regRes.json();
+                showFpEnrollFeedback(regData.message || 'Berhasil didaftarkan.', !regRes.ok);
+                if (regRes.ok) {
+                    fpEnrollHardwareCode.value = '';
+                    await loadFingerprintStudents(fpStudentSearch.value.trim());
+                }
+            });
 
             async function loadFaceModels() {
                 if (isModelsLoaded) return true;

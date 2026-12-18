@@ -153,7 +153,7 @@ class AttendanceController extends Controller
     /**
      * Memproses satu data pemindaian absensi siswa.
      */
-    protected function processSingleAttendance(
+    public function processSingleAttendance(
         string $qrData,
         float $latitude,
         float $longitude,

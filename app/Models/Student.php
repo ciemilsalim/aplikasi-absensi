@@ -215,4 +215,9 @@ class Student extends Model
     {
         return $this->hasMany(StudentAnecdote::class);
     }
+
+    public function fingerprints()
+    {
+        return $this->hasMany(StudentFingerprint::class);
+    }
 }
