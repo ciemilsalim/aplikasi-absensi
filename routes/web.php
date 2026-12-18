@@ -120,6 +120,7 @@ Route::middleware(['auth', 'scanner.access'])->group(function () {
     // Baru: Pemindai & Registrasi Sidik Jari Siswa (WebAuthn & Reader USB)
     Route::prefix('attendance/fingerprint')->name('attendance.fingerprint.')->group(function () {
         Route::get('/students', [\App\Http\Controllers\FingerprintAttendanceController::class, 'students'])->name('students');
+        Route::get('/codes', [\App\Http\Controllers\FingerprintAttendanceController::class, 'codes'])->name('codes');
         Route::post('/challenge', [\App\Http\Controllers\FingerprintAttendanceController::class, 'challenge'])->name('challenge');
         Route::post('/register', [\App\Http\Controllers\FingerprintAttendanceController::class, 'register'])->name('register');
         Route::post('/scan', [\App\Http\Controllers\FingerprintAttendanceController::class, 'scan'])->name('scan');

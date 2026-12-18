@@ -281,6 +281,11 @@ class StudentFingerprintScanTest extends TestCase
             ->assertJsonCount(1, 'students')
             ->assertJsonPath('students.0.fingerprints.0.id', $fp->id);
 
+        $codesRes = $this->actingAs($ctx['scannerUser'])->getJson(route('attendance.fingerprint.codes'));
+        $codesRes->assertStatus(200)
+            ->assertJsonPath('status', 'success')
+            ->assertJsonFragment(['FP-DEL-001']);
+
         $delRes = $this->actingAs($ctx['scannerUser'])->deleteJson(route('attendance.fingerprint.destroy', $fp));
         $delRes->assertStatus(200);
 

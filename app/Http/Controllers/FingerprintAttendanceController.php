@@ -73,6 +73,22 @@ class FingerprintAttendanceController extends Controller
     }
 
     /**
+     * Mengembalikan daftar kode sidik jari USB reader yang terdaftar untuk auto-submit di kiosk.
+     */
+    public function codes()
+    {
+        $codes = StudentFingerprint::query()
+            ->whereNotNull('fingerprint_code')
+            ->pluck('fingerprint_code')
+            ->values();
+
+        return response()->json([
+            'status' => 'success',
+            'codes' => $codes,
+        ]);
+    }
+
+    /**
      * Membuat challenge WebAuthn baru untuk registrasi atau pemindaian sidik jari.
      */
     public function challenge(Request $request)

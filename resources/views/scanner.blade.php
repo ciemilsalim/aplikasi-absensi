@@ -265,9 +265,12 @@
                         </div>
 
                         <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800">
-                            <label for="fp-hardware-code-input" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                            <label for="fp-hardware-code-input" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                                 Atau Gunakan Alat USB Fingerprint Reader / Kode Template:
                             </label>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2">
+                                Otomatis terkirim saat kode sidik jari valid terdeteksi (tanpa perlu tekan Kirim).
+                            </p>
                             <form id="fp-hardware-scan-form" class="flex flex-col sm:flex-row gap-2">
                                 <input id="fp-hardware-code-input" type="text"
                                     class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white placeholder-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
@@ -1099,6 +1102,21 @@
             const fpRegisteredList = document.getElementById('fp-registered-list');
 
             let fpStudentsCache = [];
+            let registeredHardwareCodes = new Set();
+            let isFpHardwareSubmitting = false;
+
+            async function loadRegisteredHardwareCodes() {
+                try {
+                    const res = await fetch("{{ route('attendance.fingerprint.codes') }}", {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    registeredHardwareCodes = new Set((data.codes || []).map(c => String(c).trim()));
+                } catch (_) {
+                    // Abaikan jika offline sementara; submit manual/Enter tetap berfungsi
+                }
+            }
 
             function bufferToBase64Url(buffer) {
                 const bytes = new Uint8Array(buffer);
@@ -1144,6 +1162,7 @@
 
             function initFingerprintPanel() {
                 switchFpTab('scan');
+                loadRegisteredHardwareCodes();
                 if (!userCoordinates && navigator.geolocation) {
                     navigator.geolocation.getCurrentPosition(
                         (position) => {
@@ -1275,15 +1294,36 @@
                 }
             });
 
+            async function triggerHardwareFingerprintScan(code) {
+                const trimmed = String(code || '').trim();
+                if (!trimmed || isFpHardwareSubmitting) return;
+                if (Date.now() - lastScanTime < scanCooldown) return;
+
+                isFpHardwareSubmitting = true;
+                lastScanTime = Date.now();
+                fpHardwareInput.value = '';
+                fpScanStatus.textContent = 'Memproses sidik jari...';
+                try {
+                    await submitFingerprintScan({
+                        mode: 'hardware_code',
+                        fingerprint_code: trimmed
+                    });
+                    fpScanStatus.textContent = 'Pemindaian selesai. Siap untuk siswa berikutnya.';
+                } finally {
+                    isFpHardwareSubmitting = false;
+                }
+            }
+
+            fpHardwareInput.addEventListener('input', () => {
+                const code = fpHardwareInput.value.trim();
+                if (code && registeredHardwareCodes.has(code)) {
+                    triggerHardwareFingerprintScan(code);
+                }
+            });
+
             fpHardwareForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
-                const code = fpHardwareInput.value.trim();
-                if (!code) return;
-                fpHardwareInput.value = '';
-                await submitFingerprintScan({
-                    mode: 'hardware_code',
-                    fingerprint_code: code
-                });
+                await triggerHardwareFingerprintScan(fpHardwareInput.value);
             });
 
             async function loadFingerprintStudents(query = '') {
@@ -1342,7 +1382,10 @@
                         });
                         if (delRes.ok) {
                             showFpEnrollFeedback('Data sidik jari berhasil dihapus.');
-                            await loadFingerprintStudents(fpStudentSearch.value.trim());
+                            await Promise.all([
+                                loadFingerprintStudents(fpStudentSearch.value.trim()),
+                                loadRegisteredHardwareCodes()
+                            ]);
                         }
                     });
                 });
@@ -1443,7 +1486,10 @@
                 showFpEnrollFeedback(regData.message || 'Berhasil didaftarkan.', !regRes.ok);
                 if (regRes.ok) {
                     fpEnrollHardwareCode.value = '';
-                    await loadFingerprintStudents(fpStudentSearch.value.trim());
+                    await Promise.all([
+                        loadFingerprintStudents(fpStudentSearch.value.trim()),
+                        loadRegisteredHardwareCodes()
+                    ]);
                 }
             });
 
