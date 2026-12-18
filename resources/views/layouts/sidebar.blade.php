@@ -293,8 +293,9 @@
                                    :class="sidebarCollapsed ? 'justify-center px-2' : 'gap-x-3 px-3'">
                                     <span class="material-icons text-xl shrink-0 transition-transform group-hover:scale-110 text-sky-600 dark:text-sky-400">qr_code_scanner</span>
                                     <span x-show="!sidebarCollapsed" class="truncate">Pemindai Masuk/Pulang</span>
+                                    <span x-show="!sidebarCollapsed" class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-violet-600 text-white shadow-2xs ml-auto">Baru</span>
                                     @if($isScannerActive)
-                                        <span x-show="!sidebarCollapsed" class="w-1.5 h-1.5 rounded-full bg-sky-500 ml-auto shrink-0"></span>
+                                        <span x-show="!sidebarCollapsed" class="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0 ml-1"></span>
                                     @endif
                                 </a>
                             </li>

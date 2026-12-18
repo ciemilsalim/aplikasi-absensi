@@ -134,7 +134,10 @@
                         </button>
 
                         <button id="use-fingerprint-button"
-                            class="group flex flex-col items-center justify-center p-5 rounded-2xl bg-gradient-to-b from-violet-600 to-purple-700 hover:from-violet-500 hover:to-purple-600 text-white shadow-lg shadow-violet-600/25 transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-center">
+                            class="relative group flex flex-col items-center justify-center p-5 rounded-2xl bg-gradient-to-b from-violet-600 to-purple-700 hover:from-violet-500 hover:to-purple-600 text-white shadow-lg shadow-violet-600/25 transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-center">
+                            <span class="absolute top-3 right-3 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-white/25 text-white border border-white/30 backdrop-blur-xs shadow-2xs">
+                                Baru
+                            </span>
                             <div class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center mb-2.5 group-hover:scale-110 transition-transform">
                                 <span class="material-icons text-2xl">fingerprint</span>
                             </div>
@@ -229,7 +232,10 @@
                                 <span class="material-icons text-xl">fingerprint</span>
                             </div>
                             <div class="min-w-0">
-                                <h2 class="text-base font-extrabold text-slate-900 dark:text-white leading-tight">Pemindai Sidik Jari Siswa</h2>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h2 class="text-base font-extrabold text-slate-900 dark:text-white leading-tight">Pemindai Sidik Jari Siswa</h2>
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-violet-600 text-white shadow-2xs">Baru</span>
+                                </div>
                                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Sensor Biometrik Perangkat (WebAuthn) & USB Reader</p>
                             </div>
                         </div>
